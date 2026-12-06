@@ -16,7 +16,7 @@ function loadScript(path){
  return scripts.get(path);
 }
 
-export async function recognizeMenu(file,progress){
+export async function recognizeMenu(file,progress,signal){
  if(!file||file.size===0||file.size>12*1024*1024||!/^image\//.test(file.type)){
   throw Error('Choose a supported image up to 12 MB');
  }
@@ -40,19 +40,36 @@ export async function recognizeMenu(file,progress){
   ctx.drawImage(image,0,0,canvas.width,canvas.height);
 
   await loadScript('./vendor/ocr/tesseract.min.js');
+  if(signal?.aborted)throw Error('Image recognition cancelled');
   const asset=path=>new URL('./vendor/ocr/'+path,import.meta.url).href;
-  const worker=await globalThis.Tesseract.createWorker('eng',1,{
-   workerPath:asset('worker.min.js'),
-   corePath:asset('tesseract-core-lstm.wasm.js'),
-   langPath:asset(''),
-   workerBlobURL:false,
-   cacheMethod:'none',
-   logger:message=>{if(message.status==='recognizing text')progress(Math.round(message.progress*100))}
-  });
+  let worker;
+  let rejectWorker;
+  const error=new Promise((_,reject)=>{rejectWorker=reject});
+  const abort=()=>rejectWorker(Error('Image recognition cancelled'));
+  signal?.addEventListener('abort',abort,{once:true});
   try{
-   const {data}=await worker.recognize(canvas);
+   const startup=globalThis.Tesseract.createWorker('eng',1,{
+    workerPath:asset('worker.min.js'),
+    corePath:asset('tesseract-core-lstm.wasm.js'),
+    langPath:asset(''),
+    workerBlobURL:false,
+    cacheMethod:'none',
+    // Tesseract reports some setup failures through this callback instead of its promise.
+    errorHandler:message=>rejectWorker(Error(String(message))),
+    logger:message=>{
+     if(!signal?.aborted&&message.status==='recognizing text')progress(Math.round(message.progress*100));
+    }
+   }).then(async ready=>{
+    if(signal?.aborted)await ready.terminate();
+    return ready;
+   });
+   worker=await Promise.race([startup,error]);
+   const {data}=await Promise.race([worker.recognize(canvas),error]);
    return data.text.trim();
-  }finally{await worker.terminate()}
+  }finally{
+   signal?.removeEventListener('abort',abort);
+   if(worker)await worker.terminate();
+  }
  }finally{URL.revokeObjectURL(url)}
 }
 

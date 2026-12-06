@@ -90,8 +90,21 @@ try{
  await page.goto(link);
  await page.getByText(/Alex · 1 friends/).waitFor();
  await page.getByRole('button',{name:'Import as new copies'}).click();
- await page.getByRole('heading',{name:'Alex',exact:true}).last().waitFor();
- assert.equal(await page.getByRole('heading',{name:'Alex',exact:true}).count(),2);
+ await page.waitForFunction(()=>[...document.querySelectorAll('h2')].filter(h=>h.textContent==='Alex').length===2);
+ // Two adapters share a database, and a stale tab cannot overwrite newer data with a restore.
+ const revision=await page.evaluate(async()=>{
+  const {openMainStore}=await import('./db-client.mjs?v=038');
+  const first=await openMainStore();
+  const second=await openMainStore();
+  const snapshot=await first.load();
+  const stale=await second.load();
+  snapshot.friends[0].name='Updated in another tab';
+  await first.save(snapshot);
+  try{await second.save(stale);return false}catch(error){
+   return /Another tab/.test(error.message)&&(await second.load()).friends[0].name==='Updated in another tab';
+  }
+ });
+ assert.equal(revision,true);
  assert.deepEqual(errors,[]);
  console.log('Mobile viewport smoke test passed.');
 }finally{await browser.close()}
