@@ -1,3 +1,11 @@
+# 0.3.1
+
+- Add hypothetical compatibility lab and directions links.
+- Validate new optional fields, prune stale availability, reset offsets on repeated events.
+- Clear cached table previews after writes/imports; avoid treating diagnostics failures as save failures.
+- Exclude known allergy keywords from fairness weighting and roulette.
+- Gate Pages deployment on a mobile-width Chromium end-to-end smoke test.
+
 # 0.3.0
 
 - Add local food concierge, taste profile, rescue and fairness ranking.

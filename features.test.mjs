@@ -9,3 +9,5 @@ test('cents preserve total',()=>{const s=splitExpenses(p);assert.equal(s.entries
 test('rescue respects outside food',()=>assert.equal(foodRescue(f,{menu:'',policy:'no'}).alternatives.includes('Bring a preferred meal'),false));
 test('fairness and roulette',()=>{const r=fairRanking([f],'Pizza\nSoup',[]);assert.equal(roulette(r,()=>0).choice,'Pizza')});
 test('local concierge',()=>assert.equal(concierge({request:'potluck',friends:[f],venue:'Home',policy:'yes',menu:''}).mode,'potluck'));
+
+test('known conflict is not rewarded in fairness score',()=>{const r=fairRanking([{...f,likes:'peanut',allergy:'peanut'}],'Peanut',[]);assert.equal(r[0].weighted,0);assert.equal(roulette(r),null)});
