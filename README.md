@@ -6,3 +6,6 @@ Install Node.js and run npm install --no-save --ignore-scripts sql.js@1.13.0. Cr
 
 ## Scope
 Structured menu syntax: Dish | cuisine or ingredients | price. Unknown ingredients are not verified. Outside food requires venue permission. Local scheduling, polls, repeat events, preference ranking and potluck duplicate alerts are available. Browser storage is not encrypted, and can be cleared. Keep backups. The MVP rewrites the database image per save and runs SQLite on the main thread; worker-based incremental SQL is future work. Legacy calendar times are floating. External services and cross-device collaboration are deferred.
+
+## 0.3.0
+Local concierge (rules, not an LLM), food rescue, taste scales, reviews, fairness ranking, food roulette, bucket lists, food memories, food court/progressive formats, multi-slot availability, fixed-offset scheduling, equal expense split, read-only database table viewer, worker-based SQLite. No live routing, automatic availability, image recognition or cloud accounts. Times without explicit offsets are floating. For browser compatibility test the deployed app; classic worker dynamically imports the database module.

@@ -22,8 +22,11 @@ jobs:
           node --input-type=module --check < app.js
           node --check sqlite.mjs
           node --check engines.mjs
+          node --check features.mjs
+          node --check db-worker.js
+          node --check db-client.mjs
           node --check sw.js
-          node --test model.test.mjs storage.test.mjs sqlite.test.mjs
+          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs
           python3 -m json.tool manifest.webmanifest > /dev/null
   deploy:
     needs: test
@@ -46,7 +49,7 @@ jobs:
           mkdir -p _site/vendor
           cp node_modules/sql.js/dist/sql-wasm.js node_modules/sql.js/dist/sql-wasm.wasm _site/vendor/
           cp node_modules/sql.js/LICENSE _site/vendor/sql.js-LICENSE
-          cp index.html style.css app.js model.mjs sqlite.mjs engines.mjs manifest.webmanifest icon.svg sw.js _site/
+          cp index.html style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

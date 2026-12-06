@@ -1,3 +1,11 @@
+# 0.3.0
+
+- Add local food concierge, taste profile, rescue and fairness ranking.
+- Add reviews, discovery, roulette, challenges, bucket lists, and memories.
+- Add food court/progressive formats, expenses, multi-slot availability, fixed-offset scheduling and conflict detection.
+- Add database table viewer and move SQLite into a worker.
+- Refresh mobile UI and dark mode; add regression coverage and protect concurrent imports.
+
 # 0.2.0
 
 - SQLite WASM with relational tables, foreign keys, indexes and schema version.
