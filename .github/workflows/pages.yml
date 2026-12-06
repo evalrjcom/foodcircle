@@ -29,7 +29,9 @@ jobs:
           node --check exchange.mjs
           node --check store-adapter.mjs
           node --check local-tools.mjs
-          node --check foodcircle-038.js
+          node --check toolkit.mjs
+          node --check toolkit-ui.mjs
+          node --check foodcircle-039.js
           node build-bundle.mjs --check
           node --check boot.js
           node --check start.mjs
@@ -37,7 +39,7 @@ jobs:
           test "$(git hash-object vendor/sql-wasm.js)" = 309c867a2df3c90bb98806d1c852b5f77ec616dc
           test "$(git hash-object vendor/sql-wasm.wasm)" = f6487ca37a0d13d27420a6b6c7d6d2b516a1108e
           node --check sw.js
-          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs local-tools.test.mjs
+          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs local-tools.test.mjs toolkit.test.mjs
           python3 -m json.tool manifest.webmanifest > /dev/null
       - name: Stage Pages site
         run: bash stage-pages.sh _staging/foodcircle
@@ -52,6 +54,8 @@ jobs:
           FORCE_WORKER_FAILURE=1 node browser.test.mjs
           BROWSER=webkit node browser.test.mjs
           node boot.test.mjs
+          node toolkit.browser.mjs
+          BROWSER=webkit node toolkit.browser.mjs
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test

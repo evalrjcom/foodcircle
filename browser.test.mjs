@@ -8,9 +8,9 @@ try{
  if(process.env.FORCE_WORKER_FAILURE==='1')await page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('Simulated worker startup failure')}}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- await page.goto(base+'launch-038.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
+ await page.goto(base+'launch-039.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
  await page.getByRole('heading',{name:'Good food. Better company.'}).waitFor();
- await page.goto(base+'launch-038.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
+ await page.goto(base+'launch-039.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
  await page.getByRole('button',{name:'Load sample friends'}).click();
  await page.waitForFunction(()=>!document.querySelector('[data-action=demo]'));
  await page.reload();
@@ -74,6 +74,7 @@ try{
   });
   await page.locator('#menu-photo').setInputFiles({name:'menu.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
   await page.getByText('Review every line before saving', {exact:false}).waitFor({timeout:85000});
+  await page.getByRole('img',{name:'Original menu photo for review'}).waitFor();
   assert.match(await page.locator('[name=menu]').inputValue(),/Pizza.*12\.50[\s\S]*Pizza.*12\.50/i);
  }
  await page.goto(base+'#pickup');
@@ -93,7 +94,7 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('h2')].filter(h=>h.textContent==='Alex').length===2);
  // Two adapters share a database, and a stale tab cannot overwrite newer data with a restore.
  const revision=await page.evaluate(async()=>{
-  const {openMainStore}=await import('./db-client.mjs?v=038');
+  const {openMainStore}=await import('./db-client.mjs?v=039');
   const first=await openMainStore();
   const second=await openMainStore();
   const snapshot=await first.load();
