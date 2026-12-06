@@ -49,6 +49,7 @@ test('repeat keeps venue and stop spacing while resetting attendance decisions',
  const ics=itineraryCalendar({...original,itinerary:[stop,{...stop,id:'second',time:'02:00'}]});
  assert.equal(ics.match(/^BEGIN:VEVENT$/gm).length,2);
  assert.equal(ics.match(/^END:VCALENDAR$/gm).length,1);
+ assert.match(itineraryCalendar({...original,mode:'potluck'}),/^LOCATION:Cafe$/m);
 });
 test('host rotation, venue memory and budget comparison use recorded data',()=>{
  const historic={...plan,hostId:'alex',venueDetails:{date:'2027-01-09'}};

@@ -562,7 +562,7 @@ function compareMenus(plans,friends,history){
 }
 
 function itineraryCalendar(plan,now){
- const events=plan.itinerary?.length?plan.itinerary.map(stop=>({
+ const events=plan.mode==='progressive'&&plan.itinerary?.length?plan.itinerary.map(stop=>({
   ...plan,...stop,id:plan.id+'-'+stop.id,name:plan.name+' — '+stop.name,venue:stop.address
  })): [plan];
  const calendars=events.map(event=>calendar(event,now));
