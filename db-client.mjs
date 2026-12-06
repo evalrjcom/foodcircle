@@ -1,5 +1,5 @@
 export class WorkerStore{
- constructor(){this.worker=new Worker(new URL('./db-worker.js?v=034',import.meta.url));this.pending=new Map();this.id=0;this.worker.onmessage=({data:m})=>{const p=this.pending.get(m.id);if(!p)return;clearTimeout(p.timer);this.pending.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.value)};this.worker.onerror=e=>{e.preventDefault?.();this.fail('Database worker failed'+(e.message?': '+e.message:''))};this.worker.onmessageerror=()=>this.fail('Database worker message failed')}
+ constructor(){this.worker=new Worker(new URL('./db-worker.js?v=035',import.meta.url));this.pending=new Map();this.id=0;this.worker.onmessage=({data:m})=>{const p=this.pending.get(m.id);if(!p)return;clearTimeout(p.timer);this.pending.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.value)};this.worker.onerror=e=>{e.preventDefault?.();this.fail('Database worker failed'+(e.message?': '+e.message:''))};this.worker.onmessageerror=()=>this.fail('Database worker message failed')}
  close(){this.fail('Database worker closed')}
  fail(message){for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(Error(message))}this.pending.clear();this.worker.terminate();this.dead=true}
  call(method,...args){if(this.dead)return Promise.reject(Error('Database worker unavailable; reload'));return new Promise((resolve,reject)=>{const id=++this.id;const timer=setTimeout(()=>this.fail('Database operation timed out'),30000);this.pending.set(id,{resolve,reject,timer});this.worker.postMessage({id,method,args})})}
@@ -14,7 +14,7 @@ function loadRuntime(){
  if(runtime)return runtime;
  runtime=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src=new URL('./vendor/sql-wasm.js?v=034',import.meta.url).href;
+  script.src=new URL('./vendor/sql-wasm.js?v=035',import.meta.url).href;
   const timeout=setTimeout(()=>{script.remove();reject(Error('SQLite script timed out'))},15000);
   script.onload=()=>{clearTimeout(timeout);typeof globalThis.initSqlJs==='function'?resolve(globalThis.initSqlJs):reject(Error('SQLite runtime missing'))};
   script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('SQLite runtime could not be loaded'))};
@@ -24,8 +24,8 @@ function loadRuntime(){
 }
 export async function openMainStore(){
  const init=await loadRuntime();
- const {SQLiteStore}=await import('./sqlite.mjs');
- const SQL=await init({locateFile:f=>new URL('./vendor/'+f+'?v=034',import.meta.url).href});
+ const {SQLiteStore}=await import('./sqlite.mjs?v=035');
+ const SQL=await init({locateFile:f=>new URL('./vendor/'+f+'?v=035',import.meta.url).href});
  return SQLiteStore.open(SQL)
 }
 export function preferMainThread(ua='',platform='',touch=0){

@@ -26,6 +26,9 @@ jobs:
           node --check db-worker.js
           node --check db-client.mjs
           node --check menu-import.mjs
+          node --check boot.js
+          node --check start.mjs
+          node --check recovery.js
           test "$(git hash-object vendor/sql-wasm.js)" = 309c867a2df3c90bb98806d1c852b5f77ec616dc
           test "$(git hash-object vendor/sql-wasm.wasm)" = f6487ca37a0d13d27420a6b6c7d6d2b516a1108e
           node --check sw.js
@@ -39,6 +42,7 @@ jobs:
           node browser.test.mjs
           FORCE_WORKER_FAILURE=1 node browser.test.mjs
           BROWSER=webkit node browser.test.mjs
+          node boot.test.mjs
   deploy:
     needs: test
     runs-on: ubuntu-24.04
@@ -58,7 +62,7 @@ jobs:
           mkdir -p _site
           cp -r vendor _site/vendor
           touch _site/.nojekyll
-          cp index.html style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs menu-import.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
+          cp index.html start.html recovery.html boot.js start.mjs recovery.js style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs menu-import.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

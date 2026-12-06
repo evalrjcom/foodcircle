@@ -1,3 +1,11 @@
+# 0.3.5
+
+- Prevent a blank shell with static startup status, module error handling and watchdog.
+- Version all transitive module dependencies and introduce a fresh start.html URL.
+- Replace top-level await with explicit asynchronous application startup.
+- Add independent read-only raw SQLite and legacy JSON recovery page.
+- Add failed-module browser test and test compatibility startup via new route.
+
 # 0.3.4
 
 - Commit paired official SQLite WASM and JS runtime assets so branch and custom Pages deployment cannot omit them.
