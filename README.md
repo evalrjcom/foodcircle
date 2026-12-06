@@ -1,10 +1,8 @@
-# FoodCircle MVP
-Different tastes. Same table.
+# FoodCircle 0.2.0
+Mobile-first, local-only PWA. GitHub Pages builds and self-hosts pinned sql.js WASM assets. SQLite relational tables persist as a database image in IndexedDB with atomic revision checks. Existing valid localStorage snapshots migrate once; the old snapshot remains as recovery backup. JSON and SQLite imports/exports are local and contain private data. No shared backend, authentication, live menus, or AI service.
 
-Mobile-first local-only PWA: editable food passports, circles, fixed or flexible gatherings, venue policy, individual meal plans, takeout map searches, voting, scheduling, calendar export and JSON backup. Menu text is supplied by the host; matches are keyword suggestions, not allergy or dietary verification. No account system, server, live menu API, or real-time multi-device sync. Voting and RSVP are entered on one device. Outside food requires explicit permission. Never publish personal profiles to this repository.
+## Local setup
+Install Node.js and run npm install --no-save --ignore-scripts sql.js@1.13.0. Create vendor/ and copy node_modules/sql.js/dist/sql-wasm.js and sql-wasm.wasm into it. Run python3 -m http.server 8000 and open localhost:8000. Run node --test model.test.mjs storage.test.mjs sqlite.test.mjs.
 
-## Run
-Serve the directory using python3 -m http.server 8000 and open localhost:8000. GitHub Pages: Settings > Pages > Source > GitHub Actions. Private repository Pages eligibility depends on account plan; the workflow cannot change visibility or subscription.
-
-## Next
-Add authenticated backend with consent-based profile sharing, invitations and per-member access, real menu provider integration, availability polling and live synchronization. Verify on iOS and Android.
+## Scope
+Structured menu syntax: Dish | cuisine or ingredients | price. Unknown ingredients are not verified. Outside food requires venue permission. Local scheduling, polls, repeat events, preference ranking and potluck duplicate alerts are available. Browser storage is not encrypted, and can be cleared. Keep backups. The MVP rewrites the database image per save and runs SQLite on the main thread; worker-based incremental SQL is future work. Legacy calendar times are floating. External services and cross-device collaboration are deferred.

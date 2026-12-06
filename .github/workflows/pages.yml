@@ -18,9 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          node --check app.js
+          npm install --no-save --ignore-scripts sql.js@1.13.0
+          node --input-type=module --check < app.js
+          node --check sqlite.mjs
+          node --check engines.mjs
           node --check sw.js
-          node --test model.test.mjs storage.test.mjs
+          node --test model.test.mjs storage.test.mjs sqlite.test.mjs
           python3 -m json.tool manifest.webmanifest > /dev/null
   deploy:
     needs: test
@@ -32,14 +35,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Syntax checks
         run: |
-          node --check app.js
+          node --input-type=module --check < app.js
           node --check sw.js
           python3 -m json.tool manifest.webmanifest > /dev/null
       - uses: actions/configure-pages@v5
       - name: Stage public files
         run: |
           mkdir -p _site
-          cp index.html style.css app.js model.mjs storage.mjs manifest.webmanifest icon.svg sw.js _site/
+          npm install --no-save --ignore-scripts sql.js@1.13.0
+          mkdir -p _site/vendor
+          cp node_modules/sql.js/dist/sql-wasm.js node_modules/sql.js/dist/sql-wasm.wasm _site/vendor/
+          cp node_modules/sql.js/LICENSE _site/vendor/sql.js-LICENSE
+          cp index.html style.css app.js model.mjs sqlite.mjs engines.mjs manifest.webmanifest icon.svg sw.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

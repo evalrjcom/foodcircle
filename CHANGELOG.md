@@ -1,3 +1,12 @@
+# 0.2.0
+
+- SQLite WASM with relational tables, foreign keys, indexes and schema version.
+- IndexedDB atomic revision checks and legacy data migration.
+- SQLite backup/restore and integrity diagnostics.
+- Structured menus, budget filtering, preference ranking, food mood, potluck duplicate detection and timeline.
+- Repeat gatherings and regression tests.
+- Pinned WASM dependency bundled into Pages artifact.
+
 # 0.1.2 audit
 
 - Introduce a local snapshot storage adapter as a migration seam; SQLite is not yet connected.
