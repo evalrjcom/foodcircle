@@ -1,4 +1,4 @@
-import {validBackup,newId} from './model.mjs?v=037';
+import {validBackup,newId} from './model.mjs?v=038';
 // Portable packages are intentionally copies, not synchronization or account invitations.
 // Whitelist export fields: never include meal history, notes, ratings or expenses.
 function publicProfile(f,restrictions){
