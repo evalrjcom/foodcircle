@@ -12,3 +12,6 @@ Local concierge (rules, not an LLM), food rescue, taste scales, reviews, fairnes
 
 ## 0.3.3 startup recovery
 Safari and iOS use the same SQLite IndexedDB database through a main-thread adapter. Other browsers try a worker and fall back on startup failure. Open `?db=main&v=033` to force compatibility mode and bypass older navigation cache entries. Do not clear site data to update the app. CI exercises Chromium, forced worker failure, and WebKit. Real iOS testing remains necessary.
+
+## 0.3.4
+The official sql.js 1.14.0 runtime is committed in vendor/; both branch and custom Pages deployments now include it. No npm installation is needed to serve the app locally. Use `?db=main&v=034` for cache-busting compatibility startup. Menu text formatting accepts copied or phone-scanned text with explicit dollar prices; review all entries and ingredients. This is not in-app OCR.

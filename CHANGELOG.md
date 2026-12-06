@@ -1,3 +1,10 @@
+# 0.3.4
+
+- Commit paired official SQLite WASM and JS runtime assets so branch and custom Pages deployment cannot omit them.
+- Version runtime URLs, bypass older cached binaries and verify blob hashes in CI.
+- Run SQLite tests against the exact shipped runtime.
+- Add conservative pasted-menu text price formatting and regression/browser coverage.
+
 # 0.3.3
 
 - Restore SQLite startup on Safari/iOS with main-thread compatibility mode and worker-startup fallback.

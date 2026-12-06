@@ -42,6 +42,9 @@ try{
  await page.getByRole('button',{name:'Suggest a plan'}).click();
  await page.getByRole('link',{name:'Review and schedule'}).click();
  assert.equal(await page.locator('[name=mode]').inputValue(),'potluck');
+ await page.locator('[name=menu]').fill('Pizza .... $12.50');
+ await page.getByRole('button',{name:'Format pasted menu prices'}).click();
+ assert.equal(await page.locator('[name=menu]').inputValue(),'Pizza |  | 12.50');
  assert.deepEqual(errors,[]);
  console.log('Mobile viewport smoke test passed.');
 }finally{await browser.close()}

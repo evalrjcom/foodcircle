@@ -18,20 +18,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          npm install --no-save --ignore-scripts sql.js@1.13.0 playwright@1.51.1
+          npm install --no-save --ignore-scripts playwright@1.51.1
           node --input-type=module --check < app.js
           node --check sqlite.mjs
           node --check engines.mjs
           node --check features.mjs
           node --check db-worker.js
           node --check db-client.mjs
+          node --check menu-import.mjs
+          test "$(git hash-object vendor/sql-wasm.js)" = 309c867a2df3c90bb98806d1c852b5f77ec616dc
+          test "$(git hash-object vendor/sql-wasm.wasm)" = f6487ca37a0d13d27420a6b6c7d6d2b516a1108e
           node --check sw.js
-          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs
+          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs
           python3 -m json.tool manifest.webmanifest > /dev/null
       - name: Browser integration smoke test
         run: |
-          mkdir -p vendor
-          cp node_modules/sql.js/dist/sql-wasm.js node_modules/sql.js/dist/sql-wasm.wasm vendor/
           npx playwright install --with-deps chromium webkit
           python3 -m http.server 8000 > /tmp/foodcircle-server.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/ > /dev/null && break; sleep 1; done
@@ -55,11 +56,9 @@ jobs:
       - name: Stage public files
         run: |
           mkdir -p _site
-          npm install --no-save --ignore-scripts sql.js@1.13.0
-          mkdir -p _site/vendor
-          cp node_modules/sql.js/dist/sql-wasm.js node_modules/sql.js/dist/sql-wasm.wasm _site/vendor/
-          cp node_modules/sql.js/LICENSE _site/vendor/sql.js-LICENSE
-          cp index.html style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
+          cp -r vendor _site/vendor
+          touch _site/.nojekyll
+          cp index.html style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs menu-import.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

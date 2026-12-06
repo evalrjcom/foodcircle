@@ -1,6 +1,6 @@
 // Cache release-specific files. Keep old clients coherent until all old tabs close.
-const CACHE='foodcircle-v033';
-const ASSETS=['./','./index.html','./style.css','./app.js?v=033','./model.mjs','./sqlite.mjs','./engines.mjs','./features.mjs','./db-worker.js','./db-client.mjs?v=033','./vendor/sql-wasm.js','./vendor/sql-wasm.wasm','./manifest.webmanifest','./icon.svg'];
+const CACHE='foodcircle-v034';
+const ASSETS=['./','./index.html','./style.css','./app.js?v=034','./model.mjs','./sqlite.mjs','./engines.mjs','./features.mjs','./db-worker.js?v=034','./menu-import.mjs?v=034','./db-client.mjs?v=034','./vendor/sql-wasm.js?v=034','./vendor/sql-wasm.wasm?v=034','./manifest.webmanifest','./icon.svg'];
 const urls=new Set(ASSETS.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>/^foodcircle-v\d+$/.test(k)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

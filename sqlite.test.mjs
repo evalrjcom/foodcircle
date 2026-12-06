@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import initSqlJs from 'sql.js';
+import initSqlJs from './vendor/sql-wasm.js';
 import {encode,decode} from './sqlite.mjs';
 import {menuIdeas,venueRanking,coordination} from './engines.mjs';
 const SQL=await initSqlJs();
