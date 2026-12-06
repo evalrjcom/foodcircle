@@ -18,3 +18,6 @@ The official sql.js 1.14.0 runtime is committed in vendor/; both branch and cust
 
 ## 0.3.6 compatibility build
 The primary browser entry is a committed, reproducible classic-script bundle. Run `node build-bundle.mjs` after editing modules. Main-thread SQLite is the default; `?db=worker` enables experimental background processing. Open `launch-036.html?db=main` for a fresh entry. The recovery page exports raw data without SQLite. CI checks the committed bundle against source. No database reset is required. Physical iPhone verification remains outstanding.
+
+## 0.3.7
+Portable share files copy selected passports, circles or gatherings. They are not sync or authenticated invitations. Import creates fresh IDs and uses a $25 editable budget placeholder; preferences and dietary details need consent. Gathering permissions must be reconfirmed. Pickup planner uses user-entered minutes; map search opens externally. Existing v0.3.6 entry URL remains an alias.

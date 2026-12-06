@@ -7,9 +7,9 @@ try{
  if(process.env.FORCE_WORKER_FAILURE==='1')await page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('Simulated worker startup failure')}}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- await page.goto('http://127.0.0.1:8000/launch-036.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
+ await page.goto('http://127.0.0.1:8000/launch-037.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
  await page.getByRole('heading',{name:'Good food. Better company.'}).waitFor();
- await page.goto('http://127.0.0.1:8000/launch-036.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
+ await page.goto('http://127.0.0.1:8000/launch-037.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
  await page.getByRole('button',{name:'Load sample friends'}).click();
  await page.waitForFunction(()=>!document.querySelector('[data-action=demo]'));
  await page.reload();
@@ -45,6 +45,11 @@ try{
  await page.locator('[name=menu]').fill('Pizza .... $12.50');
  await page.getByRole('button',{name:'Format pasted menu prices'}).click();
  assert.equal(await page.locator('[name=menu]').inputValue(),'Pizza |  | 12.50');
+ await page.goto('http://127.0.0.1:8000/#pickup');
+ await page.getByRole('button',{name:'Calculate timeline'}).click();
+ await page.getByText('Order by:',{exact:false}).waitFor();
+ await page.goto('http://127.0.0.1:8000/#exchange');
+ await page.getByRole('heading',{name:'Share with friends'}).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Mobile viewport smoke test passed.');
 }finally{await browser.close()}

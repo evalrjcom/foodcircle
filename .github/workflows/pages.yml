@@ -26,7 +26,8 @@ jobs:
           node --check db-worker.js
           node --check db-client.mjs
           node --check menu-import.mjs
-          node --check foodcircle-036.js
+          node --check exchange.mjs
+          node --check foodcircle-037.js
           node build-bundle.mjs --check
           node --check boot.js
           node --check start.mjs
@@ -34,7 +35,7 @@ jobs:
           test "$(git hash-object vendor/sql-wasm.js)" = 309c867a2df3c90bb98806d1c852b5f77ec616dc
           test "$(git hash-object vendor/sql-wasm.wasm)" = f6487ca37a0d13d27420a6b6c7d6d2b516a1108e
           node --check sw.js
-          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs
+          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs
           python3 -m json.tool manifest.webmanifest > /dev/null
       - name: Browser integration smoke test
         run: |
@@ -65,7 +66,7 @@ jobs:
           mkdir -p _site
           cp -r vendor _site/vendor
           touch _site/.nojekyll
-          cp index.html start.html launch-036.html foodcircle-036.js recovery.html boot.js start.mjs recovery.js style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs menu-import.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
+          cp index.html start.html launch-037.html launch-036.html foodcircle-037.js recovery.html boot.js start.mjs recovery.js style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs menu-import.mjs exchange.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

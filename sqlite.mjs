@@ -1,4 +1,4 @@
-import {validBackup,newId} from './model.mjs?v=036';
+import {validBackup,newId} from './model.mjs?v=037';
 // A portable relational schema. The JSON columns retain forward-compatible optional profile fields.
 export const schema = [
  'CREATE TABLE IF NOT EXISTS friends(id TEXT PRIMARY KEY, payload TEXT NOT NULL)',

@@ -1,3 +1,10 @@
+# 0.3.7
+
+- Add consent-aware portable passport, circle and gathering files with non-destructive import and fresh IDs.
+- Exclude private histories and budgets; reconfirm outside-food permission on import.
+- Add pickup/order deadline calculator, midnight rollover and nearby food map searches.
+- Keep the previously working launch URL and classic bundle; add exchange and browser tests.
+
 # 0.3.6
 
 - Replace primary module graph with a checked, self-contained classic browser bundle; keep modular source.
