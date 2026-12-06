@@ -1,23 +1,49 @@
-# FoodCircle 0.2.0
-Mobile-first, local-only PWA. GitHub Pages builds and self-hosts pinned sql.js WASM assets. SQLite relational tables persist as a database image in IndexedDB with atomic revision checks. Existing valid localStorage snapshots migrate once; the old snapshot remains as recovery backup. JSON and SQLite imports/exports are local and contain private data. No shared backend, authentication, live menus, or AI service.
+# FoodCircle 0.3.8
 
-## Local setup
-Install Node.js and run npm install --no-save --ignore-scripts sql.js@1.13.0. Create vendor/ and copy node_modules/sql.js/dist/sql-wasm.js and sql-wasm.wasm into it. Run python3 -m http.server 8000 and open localhost:8000. Run node --test model.test.mjs storage.test.mjs sqlite.test.mjs.
+FoodCircle helps a group share a gathering when people want different meals. It is a mobile-first, local-first PWA served by GitHub Pages. SQLite WASM stores relational snapshots in IndexedDB. A valid legacy localStorage snapshot migrates once and remains available for recovery. Backups contain private data.
 
-## Scope
-Structured menu syntax: Dish | cuisine or ingredients | price. Unknown ingredients are not verified. Outside food requires venue permission. Local scheduling, polls, repeat events, preference ranking and potluck duplicate alerts are available. Browser storage is not encrypted, and can be cleared. Keep backups. The MVP rewrites the database image per save and runs SQLite on the main thread; worker-based incremental SQL is future work. Legacy calendar times are floating. External services and cross-device collaboration are deferred.
+## Use FoodCircle
 
-## 0.3.0
-Local concierge (rules, not an LLM), food rescue, taste scales, reviews, fairness ranking, food roulette, bucket lists, food memories, food court/progressive formats, multi-slot availability, fixed-offset scheduling, equal expense split, read-only database table viewer, worker-based SQLite. No live routing, automatic availability, image recognition or cloud accounts. Times without explicit offsets are floating. For browser compatibility test the deployed app; classic worker dynamically imports the database module.
+- Open Friends to edit passports, show a scannable QR code or export a profile or circle. Gatherings also export as share files. Open the QR link or select a file under Share with friends, review its contents and import a new copy. Favorites and names are shared by default. Confirm consent before adding restrictions. Imported profiles start with an editable $25 budget. Anyone with a passport link can read its fields.
+- In a gathering, select an English menu photo or paste menu text. OCR reads the image on your device. Assets are served by FoodCircle and cached after use where available. Review the result and enter structured rows as `Dish | ingredients or tags | price`. Confirm allergies and cross-contact with the provider.
+- Under Discover, search your gathering history for venues and cuisines. The optional maps link sends your search query to Google Maps. The local concierge uses saved preferences, meal ratings and rules to suggest a plan.
+- Add alternative slots in `YYYY-MM-DD HH:MM` format, collect availability and choose a slot to schedule. Legacy free-text poll labels remain usable. Set an explicit offset for a gathering in another time zone. An event without an offset uses floating local time for calendar export.
+- Confirm venue rules for pickup, delivery or outside dishes. Enter preparation and travel estimates to see a per-person timeline. Data includes JSON and SQLite backup tools, an integrity check and a read-only table viewer.
 
-## 0.3.3 startup recovery
-Safari and iOS use the same SQLite IndexedDB database through a main-thread adapter. Other browsers try a worker and fall back on startup failure. Open `?db=main&v=033` to force compatibility mode and bypass older navigation cache entries. Do not clear site data to update the app. CI exercises Chromium, forced worker failure, and WebKit. Real iOS testing remains necessary.
+Use `launch-038.html?db=main` for compatibility startup. Main-thread storage remains the default, including in Safari. `?db=worker` enables background processing with the same database. Open `recovery.html` to download saved bytes if SQLite startup fails. Keep backups before restoring data.
 
-## 0.3.4
-The official sql.js 1.14.0 runtime is committed in vendor/; both branch and custom Pages deployments now include it. No npm installation is needed to serve the app locally. Use `?db=main&v=034` for cache-busting compatibility startup. Menu text formatting accepts copied or phone-scanned text with explicit dollar prices; review all entries and ingredients. This is not in-app OCR.
+## Run locally
 
-## 0.3.6 compatibility build
-The primary browser entry is a committed, reproducible classic-script bundle. Run `node build-bundle.mjs` after editing modules. Main-thread SQLite is the default; `?db=worker` enables experimental background processing. Open `launch-036.html?db=main` for a fresh entry. The recovery page exports raw data without SQLite. CI checks the committed bundle against source. No database reset is required. Physical iPhone verification remains outstanding.
+Serve the repository with `python3 -m http.server 8000`. Runtime dependencies are vendored. After source module changes, run `node build-bundle.mjs` and verify the committed output with `node build-bundle.mjs --check`.
 
-## 0.3.7
-Portable share files copy selected passports, circles or gatherings. They are not sync or authenticated invitations. Import creates fresh IDs and uses a $25 editable budget placeholder; preferences and dietary details need consent. Gathering permissions must be reconfirmed. Pickup planner uses user-entered minutes; map search opens externally. Existing v0.3.6 entry URL remains an alias.
+Run the unit and SQLite suite:
+
+```sh
+node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs local-tools.test.mjs
+```
+
+Install the test browsers and exercise the Pages staging path:
+
+```sh
+npm install --no-save --ignore-scripts playwright@1.51.1
+npx playwright install --with-deps chromium webkit
+bash stage-pages.sh _staging/foodcircle
+python3 -m http.server 8000 --directory _staging
+```
+
+In a second terminal:
+
+```sh
+export BASE_URL=http://127.0.0.1:8000/foodcircle/
+node browser.test.mjs
+FORCE_WORKER=1 node browser.test.mjs
+FORCE_WORKER_FAILURE=1 node browser.test.mjs
+BROWSER=webkit node browser.test.mjs
+node boot.test.mjs
+```
+
+## Persistence adapters
+
+The entry point opens a store through `openStoreAdapter(factory)`. Adapters implement `load`, `save`, `raw`, `importBytes`, `browse` and `diagnostics`. `load` returns a validated snapshot or null for an empty store. `save` commits the full snapshot atomically against the loaded revision and may return byte and integrity metadata. Raw backups and imported SQLite images use the existing versioned schema. Any future backend adapter must document data ownership and migration. Both shipped adapters use IndexedDB and require no account.
+
+See [ROADMAP.md](ROADMAP.md) for scope and verification status.

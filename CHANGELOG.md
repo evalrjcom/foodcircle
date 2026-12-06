@@ -1,5 +1,14 @@
 # 0.3.7
 
+## 0.3.8
+
+- Added local English OCR for menu photos and QR links for individual Food Passports.
+- Added native share-file support, venue history search and explicit map search links.
+- Added scheduling directly from dated poll choices and overnight pickup and dispatch timelines.
+- Reused SQLite insert statements, batched relationship reads and retained revision checks on restores.
+- Added the store adapter contract and staged Pages browser checks on pull requests.
+- Documented hardware verification for physical iPhones in the roadmap.
+
 - Add consent-aware portable passport, circle and gathering files with non-destructive import and fresh IDs.
 - Exclude private histories and budgets; reconfirm outside-food permission on import.
 - Add pickup/order deadline calculator, midnight rollover and nearby food map searches.
