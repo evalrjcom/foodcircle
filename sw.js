@@ -1,7 +1,7 @@
 // Versioned project cache; only intercept the application shell.
-const CACHE='foodcircle-v011';
-const ASSETS=['./','./index.html','./style.css','./app.js','./model.mjs','./manifest.webmanifest','./icon.svg'];
+const CACHE='foodcircle-v012';
+const ASSETS=['./','./index.html','./style.css','./app.js','./model.mjs','./storage.mjs','./manifest.webmanifest','./icon.svg'];
 const urls=new Set(ASSETS.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k==='foodcircle-v1').map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k==='foodcircle-v1'||k==='foodcircle-v011')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!urls.has(e.request.url))return;e.respondWith(caches.open(CACHE).then(async c=>(await c.match(e.request))||fetch(e.request)))});

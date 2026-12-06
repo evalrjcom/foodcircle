@@ -1,3 +1,13 @@
+# 0.1.2 audit
+
+- Introduce a local snapshot storage adapter as a migration seam; SQLite is not yet connected.
+- Detect stale cross-tab writes on a best-effort basis and preserve existing data on failed import.
+- Validate all snapshots before persistence, deduplicate selected members, reject stale edit routes, prune old votes.
+- Fix same-day event ordering, calendar CR escaping and UTF-8 line folding.
+- Update offline cache and deployment asset list; add seven regression cases.
+
+Limitations: localStorage comparison is not atomic, calendar times remain floating, SQLite and real-device testing are pending.
+
 # 0.1.1 audit
 
 - Validate saved and imported data, nested responses and references.

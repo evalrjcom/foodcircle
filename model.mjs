@@ -14,3 +14,12 @@ export function validBackup(n){
  const record=(r,m,pred)=>obj(r)&&Object.entries(r).every(([k,v])=>m.includes(k)&&pred(v));
  return unique(n.groups.map(g=>g?.id))&&n.groups.every(g=>obj(g)&&sid(g.id)&&str(g.name)&&members(g.members))&&unique(n.plans.map(p=>p?.id))&&n.plans.every(p=>obj(p)&&sid(p.id)&&['name','venue','menu','choices','slots'].every(k=>str(p[k]))&&['fixed','group','byof','potluck'].includes(p.mode)&&['yes','no','unknown'].includes(p.policy)&&validDate(p.date)&&validTime(p.time)&&members(p.members)&&record(p.responses,p.members,r=>obj(r)&&['mode','food','arrival','notes'].every(k=>str(r[k]))&&(!r.mode||allowedMode(r.mode,'yes'))&&(!r.arrival||validTime(r.arrival)))&&record(p.votes,p.members,str)&&record(p.availability,p.members,str));
 }
+
+// Escape CR, LF and delimiters before exporting a calendar property.
+export function escapeICS(v){return String(v??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
+export function foldICS(line){let out='',size=0;const enc=new TextEncoder();for(const c of line){const len=enc.encode(c).length;if(size+len>75){out+='\r\n ';size=1}out+=c;size+=len}return out}
+export function calendar(p,now=new Date()){if(!validDate(p.date)||!validTime(p.time))throw Error('Invalid event');return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FoodCircle//MVP//EN','BEGIN:VEVENT','UID:'+p.id+'@foodcircle','DTSTAMP:'+now.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART:'+p.date.replace(/-/g,'')+'T'+p.time.replace(':','')+'00','SUMMARY:'+escapeICS(p.name),'LOCATION:'+escapeICS(p.venue),'END:VEVENT','END:VCALENDAR'].map(foldICS).join('\r\n')+'\r\n'}
+// Avoid invalid references and keep menu results explicitly unverified.
+export const uniqueLines=v=>[...new Set(String(v??'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+export function pruneVotes(p){for(const [key,source] of [['votes','choices'],['availability','slots']])for(const k of Object.keys(p[key]))if(!p.members.includes(k)||!uniqueLines(p[source]).includes(p[key][k]))delete p[key][k];return p}
+export function upcoming(p,now=new Date()){const date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');const time=[String(now.getHours()).padStart(2,'0'),String(now.getMinutes()).padStart(2,'0')].join(':');return p.date+'T'+p.time>=date+'T'+time}
