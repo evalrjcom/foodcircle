@@ -11,3 +11,14 @@ test('invalid records rejected',()=>assert.throws(()=>encode(SQL,{version:1,frie
 test('menu price and ingredient filtering',()=>assert.deepEqual(menuIdeas(f,'Pizza | onion | 10\nPizza | cheese | 12\nPizza | cheese | 30\nSalad | greens | 5').map(x=>x.name),['Pizza','Salad']));
 test('rank choices',()=>assert.equal(venueRanking([f],'Soup\nPizza')[0].choice,'Pizza'));
 test('policy affects timeline',()=>{assert.equal(coordination(p).planned,1);assert.equal(coordination({...p,policy:'no'}).planned,0)});
+
+test('legacy meal records and optional pickup estimates use the same schema',()=>{
+ const state={version:1,friends:[f],groups:[],plans:[p]};
+ const bytes=encode(SQL,state);
+ assert.deepEqual(decode(SQL,bytes),state);
+ const updated=structuredClone(state);
+ Object.assign(updated.plans[0].responses.a,{pickupDate:'2026-12-13',travel:'0',prep:'25'});
+ assert.deepEqual(decode(SQL,encode(SQL,updated)),updated);
+ updated.plans[0].responses.a.prep='721';
+ assert.throws(()=>encode(SQL,updated),/Invalid database state/);
+});

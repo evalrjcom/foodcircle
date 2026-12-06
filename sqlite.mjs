@@ -1,4 +1,4 @@
-import {validBackup,newId} from './model.mjs?v=037';
+import {validBackup,newId} from './model.mjs?v=038';
 // A portable relational schema. The JSON columns retain forward-compatible optional profile fields.
 export const schema = [
  'CREATE TABLE IF NOT EXISTS friends(id TEXT PRIMARY KEY, payload TEXT NOT NULL)',
@@ -16,32 +16,63 @@ const tables=['friends','circles','gatherings','circle_members','gathering_membe
 export function encode(SQL,state){
  if(!validBackup(state))throw Error('Invalid database state');
  const db=new SQL.Database();
+ const statements=new Map();
+ // Reuse prepared statements for each table across the snapshot.
+ const insert=(sql,args)=>{
+  if(!statements.has(sql))statements.set(sql,db.prepare(sql));
+  statements.get(sql).run(args);
+ };
  try{db.run('PRAGMA foreign_keys=ON');db.run('BEGIN');for(const s of schema)db.run(s);db.run('PRAGMA user_version=1');
- for(const f of state.friends)db.run('INSERT INTO friends VALUES (?,?)',[f.id,JSON.stringify(f)]);
- for(const g of state.groups){const {members,...payload}=g;db.run('INSERT INTO circles VALUES (?,?)',[g.id,JSON.stringify(payload)]);for(const f of members)db.run('INSERT INTO circle_members VALUES (?,?)',[g.id,f])}
- for(const p of state.plans){const {members,responses,votes,availability,...payload}=p;db.run('INSERT INTO gatherings VALUES (?,?)',[p.id,JSON.stringify(payload)]);for(const f of members){db.run('INSERT INTO gathering_members VALUES (?,?)',[p.id,f]);if(Object.prototype.hasOwnProperty.call(responses,f))db.run('INSERT INTO meal_plans VALUES (?,?,?)',[p.id,f,JSON.stringify(responses[f])]);if(Object.prototype.hasOwnProperty.call(votes,f))db.run('INSERT INTO votes VALUES (?,?,?)',[p.id,f,votes[f]]);if(Object.prototype.hasOwnProperty.call(availability,f))db.run('INSERT INTO availability VALUES (?,?,?)',[p.id,f,availability[f]])}}
- db.run('COMMIT');return db.export()}finally{db.close()}
+ for(const f of state.friends)insert('INSERT INTO friends VALUES (?,?)',[f.id,JSON.stringify(f)]);
+ for(const g of state.groups){const {members,...payload}=g;insert('INSERT INTO circles VALUES (?,?)',[g.id,JSON.stringify(payload)]);for(const f of members)insert('INSERT INTO circle_members VALUES (?,?)',[g.id,f])}
+ for(const p of state.plans){const {members,responses,votes,availability,...payload}=p;insert('INSERT INTO gatherings VALUES (?,?)',[p.id,JSON.stringify(payload)]);for(const f of members){insert('INSERT INTO gathering_members VALUES (?,?)',[p.id,f]);if(Object.prototype.hasOwnProperty.call(responses,f))insert('INSERT INTO meal_plans VALUES (?,?,?)',[p.id,f,JSON.stringify(responses[f])]);if(Object.prototype.hasOwnProperty.call(votes,f))insert('INSERT INTO votes VALUES (?,?,?)',[p.id,f,votes[f]]);if(Object.prototype.hasOwnProperty.call(availability,f))insert('INSERT INTO availability VALUES (?,?,?)',[p.id,f,availability[f]])}}
+ db.run('COMMIT');return db.export()}finally{for(const statement of statements.values())statement.free();db.close()}
 }
 export function decode(SQL,bytes){
  const db=new SQL.Database(new Uint8Array(bytes));
  try{const rows=(q,args=[])=>{const s=db.prepare(q);try{s.bind(args);const out=[];while(s.step())out.push(s.getAsObject());return out}finally{s.free()}};
+ db.run('PRAGMA trusted_schema=OFF');
+ const physicalTables=new Set(rows("SELECT name FROM sqlite_schema WHERE type='table'").map(row=>row.name));
+ if(!tables.every(table=>physicalTables.has(table)))throw Error('Missing database tables');
  if(rows('PRAGMA user_version')[0]?.user_version!==1)throw Error('Unsupported database schema');
  if(rows('PRAGMA integrity_check')[0]?.integrity_check!=='ok'||rows('PRAGMA foreign_key_check').length)throw Error('Database integrity failed');
  const parse=r=>{const x=JSON.parse(r.payload);if(x.id!==r.id)throw Error('Identifier mismatch');return x};
+ // Read each relationship table once and preserve insertion order for members.
+ const grouped=(table,key)=>{
+  const rowsByParent=new Map();
+  for(const row of rows('SELECT * FROM '+table+' ORDER BY rowid')){
+   if(!rowsByParent.has(row[key]))rowsByParent.set(row[key],[]);
+   rowsByParent.get(row[key]).push(row);
+  }
+  return id=>rowsByParent.get(id)||[];
+ };
+ const circleMembers=grouped('circle_members','circle_id');
+ const gatheringMembers=grouped('gathering_members','gathering_id');
+ const meals=grouped('meal_plans','gathering_id');
+ const votes=grouped('votes','gathering_id');
+ const availability=grouped('availability','gathering_id');
+ const members=rows=>rows.map(x=>x.friend_id);
+ const choices=rows=>Object.fromEntries(rows.map(x=>[x.friend_id,x.choice]));
  const friends=rows('SELECT * FROM friends ORDER BY rowid').map(parse);
- const groups=rows('SELECT * FROM circles ORDER BY rowid').map(r=>({...parse(r),members:rows('SELECT friend_id FROM circle_members WHERE circle_id=? ORDER BY rowid',[r.id]).map(x=>x.friend_id)}));
- const plans=rows('SELECT * FROM gatherings ORDER BY rowid').map(r=>({...parse(r),members:rows('SELECT friend_id FROM gathering_members WHERE gathering_id=? ORDER BY rowid',[r.id]).map(x=>x.friend_id),responses:Object.fromEntries(rows('SELECT * FROM meal_plans WHERE gathering_id=?',[r.id]).map(x=>[x.friend_id,JSON.parse(x.payload)])),votes:Object.fromEntries(rows('SELECT * FROM votes WHERE gathering_id=?',[r.id]).map(x=>[x.friend_id,x.choice])),availability:Object.fromEntries(rows('SELECT * FROM availability WHERE gathering_id=?',[r.id]).map(x=>[x.friend_id,x.choice]))}));
+ const groups=rows('SELECT * FROM circles ORDER BY rowid').map(r=>({...parse(r),members:members(circleMembers(r.id))}));
+ const plans=rows('SELECT * FROM gatherings ORDER BY rowid').map(r=>({
+  ...parse(r),
+  members:members(gatheringMembers(r.id)),
+  responses:Object.fromEntries(meals(r.id).map(x=>[x.friend_id,JSON.parse(x.payload)])),
+  votes:choices(votes(r.id)),
+  availability:choices(availability(r.id))
+ }));
  const state={version:1,friends,groups,plans};if(!validBackup(state))throw Error('Invalid database records');return state
  }finally{db.close()}
 }
-// One read/write transaction compares revision and commits bytes atomically across tabs.
+// Restores also use compare-and-swap. A confirmation in one tab cannot override a newer save in another.
 export class SQLiteStore {
  constructor(SQL,db){this.SQL=SQL;this.db=db;this.rev=null}
  static async open(SQL){const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('foodcircle-sqlite',1);r.onupgradeneeded=()=>r.result.createObjectStore('snapshots');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Database upgrade blocked'))});return new SQLiteStore(SQL,db)}
  async read(){return new Promise((resolve,reject)=>{const r=this.db.transaction('snapshots').objectStore('snapshots').get('current');r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(r.error)})}
  async load(){const row=await this.read();this.rev=row?.rev??null;return row?decode(this.SQL,row.bytes):null}
  async raw(){return (await this.read())?.bytes??null}
- async save(state,{replace=false}={}){const bytes=encode(this.SQL,state);const expected=this.rev;const rev=newId();await new Promise((resolve,reject)=>{const tx=this.db.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots');let conflict=false;const r=store.get('current');r.onsuccess=()=>{if(!replace&&(r.result?.rev??null)!==expected){conflict=true;tx.abort();return}store.put({rev,bytes},'current')};tx.oncomplete=resolve;tx.onabort=()=>reject(Error(conflict?'Another tab changed the database. Export edits and reload.':'Database transaction aborted'));tx.onerror=()=>reject(tx.error)});this.rev=rev}
+ async save(state){const bytes=encode(this.SQL,state);const expected=this.rev;const rev=newId();await new Promise((resolve,reject)=>{const tx=this.db.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots');let conflict=false;const r=store.get('current');r.onsuccess=()=>{if((r.result?.rev??null)!==expected){conflict=true;tx.abort();return}store.put({rev,bytes},'current')};tx.oncomplete=resolve;tx.onabort=()=>reject(Error(conflict?'Another tab changed the database. Export edits and reload.':'Database transaction aborted'));tx.onerror=()=>reject(tx.error)});this.rev=rev;return {bytes:bytes.byteLength,tables:tables.length,integrity:'Encoded'}}
  async importBytes(bytes){return decode(this.SQL,bytes)}
  async browse(table){if(!tables.includes(table))throw Error('Unknown table');const bytes=await this.raw();if(!bytes)return [];const db=new this.SQL.Database(bytes);try{const result=db.exec('SELECT * FROM '+table+' LIMIT 100');return result.length?result[0].values.map(row=>Object.fromEntries(result[0].columns.map((c,i)=>[c,row[i]]))):[]}finally{db.close()}}
  async diagnostics(){const bytes=await this.raw();if(!bytes)return {bytes:0,tables:tables.length,integrity:'Empty'};decode(this.SQL,bytes);return {bytes:bytes.byteLength,tables:tables.length,integrity:'OK'}}

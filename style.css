@@ -4,3 +4,10 @@ nav{left:0;right:0;max-width:760px;margin-inline:auto}main{overflow-wrap:anywher
 
 /* Mobile-first refresh */
 :root{color-scheme:light dark}body{background:#f7f5ef}.hero{background:linear-gradient(135deg,#183b31,#38654b);box-shadow:0 8px 30px #183b3122}.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.quick a{padding:15px;background:#e8eee5;border-radius:14px;text-decoration:none;color:#25432f;font-weight:700}.card{box-shadow:0 3px 12px #292d250a}.dna{display:grid;gap:4px;margin:8px 0}.dna div{display:grid;grid-template-columns:100px 1fr;align-items:center}.dna meter{width:100%;height:14px}.data-preview{max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}nav a{min-width:46px}button{margin:4px 4px 4px 0}input,select,textarea{color-scheme:light}@media(prefers-color-scheme:dark){body{background:#18231e;color:#f1eee5}header{background:#29392e}.brand,a{color:#f5ad80}.card,form,nav{background:#25352b;border-color:#425449}.tile,.chip{background:#39493e}.muted,small{color:#c1cbbf}nav a{color:#d9e6d8}nav a[aria-current]{color:#f5ad80}.pill{background:#d7e9d7}.hero{background:#31583e}}
+#passport-qr canvas {
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  image-rendering: pixelated;
+  margin-block: 1rem;
+}
