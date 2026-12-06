@@ -1,4 +1,4 @@
-import {validBackup} from './model.mjs?v=035';
+import {validBackup,newId} from './model.mjs?v=036';
 // A portable relational schema. The JSON columns retain forward-compatible optional profile fields.
 export const schema = [
  'CREATE TABLE IF NOT EXISTS friends(id TEXT PRIMARY KEY, payload TEXT NOT NULL)',
@@ -19,7 +19,7 @@ export function encode(SQL,state){
  try{db.run('PRAGMA foreign_keys=ON');db.run('BEGIN');for(const s of schema)db.run(s);db.run('PRAGMA user_version=1');
  for(const f of state.friends)db.run('INSERT INTO friends VALUES (?,?)',[f.id,JSON.stringify(f)]);
  for(const g of state.groups){const {members,...payload}=g;db.run('INSERT INTO circles VALUES (?,?)',[g.id,JSON.stringify(payload)]);for(const f of members)db.run('INSERT INTO circle_members VALUES (?,?)',[g.id,f])}
- for(const p of state.plans){const {members,responses,votes,availability,...payload}=p;db.run('INSERT INTO gatherings VALUES (?,?)',[p.id,JSON.stringify(payload)]);for(const f of members){db.run('INSERT INTO gathering_members VALUES (?,?)',[p.id,f]);if(Object.hasOwn(responses,f))db.run('INSERT INTO meal_plans VALUES (?,?,?)',[p.id,f,JSON.stringify(responses[f])]);if(Object.hasOwn(votes,f))db.run('INSERT INTO votes VALUES (?,?,?)',[p.id,f,votes[f]]);if(Object.hasOwn(availability,f))db.run('INSERT INTO availability VALUES (?,?,?)',[p.id,f,availability[f]])}}
+ for(const p of state.plans){const {members,responses,votes,availability,...payload}=p;db.run('INSERT INTO gatherings VALUES (?,?)',[p.id,JSON.stringify(payload)]);for(const f of members){db.run('INSERT INTO gathering_members VALUES (?,?)',[p.id,f]);if(Object.prototype.hasOwnProperty.call(responses,f))db.run('INSERT INTO meal_plans VALUES (?,?,?)',[p.id,f,JSON.stringify(responses[f])]);if(Object.prototype.hasOwnProperty.call(votes,f))db.run('INSERT INTO votes VALUES (?,?,?)',[p.id,f,votes[f]]);if(Object.prototype.hasOwnProperty.call(availability,f))db.run('INSERT INTO availability VALUES (?,?,?)',[p.id,f,availability[f]])}}
  db.run('COMMIT');return db.export()}finally{db.close()}
 }
 export function decode(SQL,bytes){
@@ -41,7 +41,7 @@ export class SQLiteStore {
  async read(){return new Promise((resolve,reject)=>{const r=this.db.transaction('snapshots').objectStore('snapshots').get('current');r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(r.error)})}
  async load(){const row=await this.read();this.rev=row?.rev??null;return row?decode(this.SQL,row.bytes):null}
  async raw(){return (await this.read())?.bytes??null}
- async save(state,{replace=false}={}){const bytes=encode(this.SQL,state);const expected=this.rev;const rev=crypto.randomUUID();await new Promise((resolve,reject)=>{const tx=this.db.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots');let conflict=false;const r=store.get('current');r.onsuccess=()=>{if(!replace&&(r.result?.rev??null)!==expected){conflict=true;tx.abort();return}store.put({rev,bytes},'current')};tx.oncomplete=resolve;tx.onabort=()=>reject(Error(conflict?'Another tab changed the database. Export edits and reload.':'Database transaction aborted'));tx.onerror=()=>reject(tx.error)});this.rev=rev}
+ async save(state,{replace=false}={}){const bytes=encode(this.SQL,state);const expected=this.rev;const rev=newId();await new Promise((resolve,reject)=>{const tx=this.db.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots');let conflict=false;const r=store.get('current');r.onsuccess=()=>{if(!replace&&(r.result?.rev??null)!==expected){conflict=true;tx.abort();return}store.put({rev,bytes},'current')};tx.oncomplete=resolve;tx.onabort=()=>reject(Error(conflict?'Another tab changed the database. Export edits and reload.':'Database transaction aborted'));tx.onerror=()=>reject(tx.error)});this.rev=rev}
  async importBytes(bytes){return decode(this.SQL,bytes)}
  async browse(table){if(!tables.includes(table))throw Error('Unknown table');const bytes=await this.raw();if(!bytes)return [];const db=new this.SQL.Database(bytes);try{const result=db.exec('SELECT * FROM '+table+' LIMIT 100');return result.length?result[0].values.map(row=>Object.fromEntries(result[0].columns.map((c,i)=>[c,row[i]]))):[]}finally{db.close()}}
  async diagnostics(){const bytes=await this.raw();if(!bytes)return {bytes:0,tables:tables.length,integrity:'Empty'};decode(this.SQL,bytes);return {bytes:bytes.byteLength,tables:tables.length,integrity:'OK'}}

@@ -15,3 +15,6 @@ Safari and iOS use the same SQLite IndexedDB database through a main-thread adap
 
 ## 0.3.4
 The official sql.js 1.14.0 runtime is committed in vendor/; both branch and custom Pages deployments now include it. No npm installation is needed to serve the app locally. Use `?db=main&v=034` for cache-busting compatibility startup. Menu text formatting accepts copied or phone-scanned text with explicit dollar prices; review all entries and ingredients. This is not in-app OCR.
+
+## 0.3.6 compatibility build
+The primary browser entry is a committed, reproducible classic-script bundle. Run `node build-bundle.mjs` after editing modules. Main-thread SQLite is the default; `?db=worker` enables experimental background processing. Open `launch-036.html?db=main` for a fresh entry. The recovery page exports raw data without SQLite. CI checks the committed bundle against source. No database reset is required. Physical iPhone verification remains outstanding.

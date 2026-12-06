@@ -1,4 +1,4 @@
-import {uniqueLines,allowedMode} from './model.mjs?v=035';
+import {uniqueLines,allowedMode} from './model.mjs?v=036';
 const terms=v=>[...new Set(String(v??'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean))];
 const has=(s,t)=>s.includes(t);
 // Host menu syntax: dish | cuisine/tags/ingredients | price. Unknown prices stay unknown.

@@ -1,3 +1,12 @@
+# 0.3.6
+
+- Replace primary module graph with a checked, self-contained classic browser bundle; keep modular source.
+- Default to main-thread SQLite; retain opt-in worker and fallback, with bounded startup.
+- Avoid creating a new snapshot if legacy storage cannot be read; block edits when storage is unavailable.
+- Add UUID compatibility, explicit destructive recovery confirmation and safer downloads.
+- Unify availability display, sort upcoming plans by actual timestamps, validate integer duration and export calendar duration.
+- Test committed bundle integrity and worker/compatibility startup independently.
+
 # 0.3.5
 
 - Prevent a blank shell with static startup status, module error handling and watchdog.

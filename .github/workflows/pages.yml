@@ -26,6 +26,8 @@ jobs:
           node --check db-worker.js
           node --check db-client.mjs
           node --check menu-import.mjs
+          node --check foodcircle-036.js
+          node build-bundle.mjs --check
           node --check boot.js
           node --check start.mjs
           node --check recovery.js
@@ -40,6 +42,7 @@ jobs:
           python3 -m http.server 8000 > /tmp/foodcircle-server.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/ > /dev/null && break; sleep 1; done
           node browser.test.mjs
+          FORCE_WORKER=1 node browser.test.mjs
           FORCE_WORKER_FAILURE=1 node browser.test.mjs
           BROWSER=webkit node browser.test.mjs
           node boot.test.mjs
@@ -62,7 +65,7 @@ jobs:
           mkdir -p _site
           cp -r vendor _site/vendor
           touch _site/.nojekyll
-          cp index.html start.html recovery.html boot.js start.mjs recovery.js style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs menu-import.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
+          cp index.html start.html launch-036.html foodcircle-036.js recovery.html boot.js start.mjs recovery.js style.css app.js model.mjs sqlite.mjs engines.mjs features.mjs menu-import.mjs db-worker.js db-client.mjs manifest.webmanifest icon.svg sw.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
