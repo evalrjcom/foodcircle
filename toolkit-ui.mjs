@@ -129,21 +129,31 @@ export function createToolkit({state,esc,field,select,textArea,title,button,part
  async function read(input,db){
   const selected=input.files?.[0];
   if(!selected)return;
-  const max=input.id==='tool-backup-file'?20*1024*1024:1024*1024;
-  if(selected.size>max)throw Error('This file exceeds the size limit.');
-  const isSQLite=input.id==='tool-backup-file'&&/\.(sqlite|db)$/i.test(selected.name);
-  const value=isSQLite?await db.importBytes(await selected.arrayBuffer()):JSON.parse(await selected.text());
-  if(!input.isConnected||input.files?.[0]!==selected)return;
-  if(input.id==='tool-shortlist-file'){
-   const incoming=readShortlist(value);
-   const draft=input.closest('section').querySelector('textarea[name=shortlist]');
-   draft.value=uniqueLines([draft.value,...incoming.choices].join('\n')).join('\n');
-   document.querySelector('#tool-shortlist-status').textContent='Added suggestions from '+incoming.name+'. Review and save the shortlist.';
-   return;
+  // Selecting a replacement invalidates the previous preview before any async file read.
+  if(input.id==='tool-invite-file')card=null;
+  if(input.id==='tool-reply-file')reply=null;
+  if(input.id==='tool-backup-file')backup=null;
+  try{
+   const max=input.id==='tool-backup-file'?20*1024*1024:1024*1024;
+   if(selected.size>max)throw Error('This file exceeds the size limit.');
+   const isSQLite=input.id==='tool-backup-file'&&/\.(sqlite|db)$/i.test(selected.name);
+   const value=isSQLite?await db.importBytes(await selected.arrayBuffer()):JSON.parse(await selected.text());
+   if(!input.isConnected||input.files?.[0]!==selected)return;
+   if(input.id==='tool-shortlist-file'){
+    const incoming=readShortlist(value);
+    const draft=input.closest('section').querySelector('textarea[name=shortlist]');
+    draft.value=uniqueLines([draft.value,...incoming.choices].join('\n')).join('\n');
+    document.querySelector('#tool-shortlist-status').textContent='Added suggestions from '+incoming.name+'. Review and save the shortlist.';
+    return;
+   }
+   if(input.id==='tool-invite-file')card=checkInvitation(value);
+   if(input.id==='tool-reply-file'){reviewReply(planFor(value?.planId),value);reply=value}
+   if(input.id==='tool-backup-file'){reviewBackup(state(),value);backup=value}
+  }catch(error){
+   if(!input.isConnected||input.files?.[0]!==selected)return;
+   if(input.id!=='tool-shortlist-file')render();
+   throw error;
   }
-  if(input.id==='tool-invite-file')card=checkInvitation(value);
-  if(input.id==='tool-reply-file'){reviewReply(planFor(value?.planId),value);reply=value}
-  if(input.id==='tool-backup-file'){reviewBackup(state(),value);backup=value}
   render();
  }
  async function submit(formNode){

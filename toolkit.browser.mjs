@@ -65,6 +65,14 @@ try{
   name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(snapshot))
  });
  await host.getByText(/1 conflict/).waitFor();
+ await host.getByLabel('Choose a FoodCircle JSON or SQLite backup').setInputFiles({
+  name:'damaged.json',mimeType:'application/json',buffer:Buffer.from('{ damaged')
+ });
+ await host.getByRole('heading',{name:'Backup preview'}).waitFor({state:'hidden'});
+ await host.getByLabel('Choose a FoodCircle JSON or SQLite backup').setInputFiles({
+  name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(snapshot))
+ });
+ await host.getByText(/1 conflict/).waitFor();
  await host.getByText('friends · Alex from backup').click();
  await host.getByLabel('Use this backup version').check();
  await host.getByRole('button',{name:'Merge selected records'}).click();
