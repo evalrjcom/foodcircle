@@ -1,5 +1,5 @@
-import {makePackage,inspectPackage} from './exchange.mjs?v=038';
-import {validDate,validTime} from './model.mjs?v=038';
+import {makePackage,inspectPackage} from './exchange.mjs?v=039';
+import {validDate,validTime} from './model.mjs?v=039';
 
 const scripts=new Map();
 function loadScript(path){

@@ -1,6 +1,11 @@
-# 0.3.7
+# 0.3.9
 
-## 0.3.8
+- Added guest-specific invitation and reply files with explicit host review.
+- Added reusable venue notes, volunteer host rotation, portable shortlists, menu comparison and day-of summaries.
+- Added progressive dinner stops and calendar export, repeat gathering resets and a potluck shopping checklist.
+- Added a menu photo preview beside recognized text and conflict-aware backup merging.
+
+# 0.3.8
 
 - Added local English OCR for menu photos and QR links for individual Food Passports.
 - Added native share-file support, venue history search and explicit map search links.
@@ -8,6 +13,8 @@
 - Reused SQLite insert statements, batched relationship reads and retained revision checks on restores.
 - Added the store adapter contract and staged Pages browser checks on pull requests.
 - Documented hardware verification for physical iPhones in the roadmap.
+
+# 0.3.7
 
 - Add consent-aware portable passport, circle and gathering files with non-destructive import and fresh IDs.
 - Exclude private histories and budgets; reconfirm outside-food permission on import.

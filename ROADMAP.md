@@ -12,6 +12,9 @@
 | Food intelligence and concierge | Implemented for the local MVP | Rank text matches and recorded ratings, respect budget and explicit exclusions, suggest next steps and transfer a draft into the gathering form. Users verify dietary suitability with the provider. |
 | SQLite performance | Implemented | Reuse prepared statements, batch relationship reads and avoid decoding the just-written database on every save. Full-image IndexedDB commits remain. |
 | Other database engines | Prepared | Store factory validates the shared snapshot contract. SQLite main-thread and worker stores use it. External engines and synchronization remain deferred. |
+| Gathering toolkit | Implemented | Guests exchange reviewed reply cards. Hosts reuse venue details, rotate volunteer hosts, compare saved menus, share shortlists and coordinate the day of the gathering. |
+| Itineraries and potluck | Implemented | Manage dated stops with per-stop attendance, export calendar entries, repeat plans with a fresh RSVP, and track dishes and supplies. |
+| Photo review and backup merge | Implemented | Review photo and OCR text in the same editor, or preview a JSON/SQLite backup and apply individual conflict decisions. |
 | Hardware verification | Unverified | Exercise first launch, upgrade with existing data, offline return, camera photo import, QR scanning and native sharing on a physical iPhone. |
 
 GitHub Actions runs unit and SQLite tests, Chromium with and without the worker, the forced fallback, and WebKit against a staged Pages site. A passing WebKit run covers the browser engine. The physical-device checklist still applies.

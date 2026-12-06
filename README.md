@@ -1,4 +1,4 @@
-# FoodCircle 0.3.8
+# FoodCircle 0.3.9
 
 FoodCircle helps a group share a gathering when people want different meals. It is a mobile-first, local-first PWA served by GitHub Pages. SQLite WASM stores relational snapshots in IndexedDB. A valid legacy localStorage snapshot migrates once and remains available for recovery. Backups contain private data.
 
@@ -10,7 +10,17 @@ FoodCircle helps a group share a gathering when people want different meals. It 
 - Add alternative slots in `YYYY-MM-DD HH:MM` format, collect availability and choose a slot to schedule. Legacy free-text poll labels remain usable. Set an explicit offset for a gathering in another time zone. An event without an offset uses floating local time for calendar export.
 - Confirm venue rules for pickup, delivery or outside dishes. Enter preparation and travel estimates to see a per-person timeline. Data includes JSON and SQLite backup tools, an integrity check and a read-only table viewer.
 
-Use `launch-038.html?db=main` for compatibility startup. Main-thread storage remains the default, including in Safari. `?db=worker` enables background processing with the same database. Open `recovery.html` to download saved bytes if SQLite startup fails. Keep backups before restoring data.
+Use `launch-039.html?db=main` for compatibility startup. Main-thread storage remains the default, including in Safari. `?db=worker` enables background processing with the same database. Open `recovery.html` to download saved bytes if SQLite startup fails. Keep backups before restoring data.
+
+## Gathering toolkit
+
+Open a gathering and choose **Gathering toolkit**. Record venue confirmations and accessibility, plan progressive dinner stops with attendance by stop, share a day-of summary, or maintain a potluck shopping checklist. Friends can opt in to host rotation under their Food Passport.
+
+Send a guest-specific invitation from the toolkit. On their device, the guest opens it under **Share with friends → Guest reply cards**, fills in availability and a meal choice, and shares the reply file back. The host previews the response and applies it explicitly. Reply files can be edited outside FoodCircle, so check the sender before applying. A changed date, venue, or unavailable choice requires review or a fresh invitation.
+
+Use **Compare saved menus** to see recorded prices and preference matches. Share a shortlist as a separate file, then import and review its suggestions in another gathering. The menu photo stays in the current editor alongside the OCR text and is discarded when you leave.
+
+Under **Data → Merge a backup**, preview new records, duplicates and conflicts from JSON or SQLite. Conflicts keep the local record unless selected. Repeating a gathering keeps its venue and menu, shifts progressive stops to the new dates, and resets meal decisions, poll options, confirmed permissions and checklist progress.
 
 ## Run locally
 
@@ -19,7 +29,7 @@ Serve the repository with `python3 -m http.server 8000`. Runtime dependencies ar
 Run the unit and SQLite suite:
 
 ```sh
-node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs local-tools.test.mjs
+node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs local-tools.test.mjs toolkit.test.mjs
 ```
 
 Install the test browsers and exercise the Pages staging path:
@@ -40,6 +50,8 @@ FORCE_WORKER=1 node browser.test.mjs
 FORCE_WORKER_FAILURE=1 node browser.test.mjs
 BROWSER=webkit node browser.test.mjs
 node boot.test.mjs
+node toolkit.browser.mjs
+BROWSER=webkit node toolkit.browser.mjs
 ```
 
 ## Persistence adapters
