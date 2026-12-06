@@ -11,3 +11,7 @@ test('fairness and roulette',()=>{const r=fairRanking([f],'Pizza\nSoup',[]);asse
 test('local concierge',()=>assert.equal(concierge({request:'potluck',friends:[f],venue:'Home',policy:'yes',menu:''}).mode,'potluck'));
 
 test('known conflict is not rewarded in fairness score',()=>{const r=fairRanking([{...f,likes:'peanut',allergy:'peanut'}],'Peanut',[]);assert.equal(r[0].weighted,0);assert.equal(roulette(r),null)});
+
+import {learnedDishes,personalizedIdeas,passportSummary} from './features.mjs';
+test('learned ratings improve ranking without overriding restrictions',()=>{const history=[{id:'old',members:['a'],responses:{a:{food:'Soup',mode:'venue'}},feedback:{a:{rating:5}}}];const friend={...f,likes:'',savory:5};assert.equal(learnedDishes(friend,history)[0].average,5);assert.equal(personalizedIdeas(friend,'Salad | vegetables | 8\nSoup | savory | 9\nPeanut soup | peanut | 8',history)[0].name,'Soup');assert.ok(!personalizedIdeas(friend,'Peanut soup | peanut | 8',history).length);assert.equal(learnedDishes(friend,history,'old').length,0)});
+test('passport default excludes sensitive fields',()=>{const friend={...f,allergy:'peanuts',diet:'vegan',budget:20};assert.ok(!passportSummary(friend).includes('peanuts'));assert.ok(passportSummary(friend,true).includes('peanuts'));assert.ok(!passportSummary(friend,true).includes('Budget'))});

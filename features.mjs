@@ -11,5 +11,24 @@ export function eventTime(p){if(!validDate(p.date)||!validTime(p.time))return Na
 export function conflicts(p,plans){const start=eventTime(p),end=start+Number(p.duration||60)*60000;return plans.filter(q=>q.id!==p.id&&p.members.some(x=>q.members.includes(x))&&start<eventTime(q)+Number(q.duration||60)*60000&&eventTime(q)<end)}
 export function splitExpenses(p){const entries=p.members.map(id=>({id,cents:p.responses?.[id]?.cost==null||p.responses[id].cost===''?null:Math.round(Number(p.responses[id].cost)*100)})).filter(x=>Number.isSafeInteger(x.cents)&&x.cents>=0);const total=entries.reduce((n,x)=>n+x.cents,0),share=entries.length?Math.floor(total/entries.length):0;return {total,entries:entries.map((x,i)=>({...x,share:share+(i<total-share*entries.length?1:0)}))}}
 export function discoveries(state){const reviewed=state.plans.filter(p=>Object.keys(p.feedback||{}).length);const tags=new Set(reviewed.flatMap(p=>terms(p.cuisine)));return {reviewed:reviewed.length,cuisines:[...tags],challenge:cuisines.filter(c=>!tags.has(c.toLowerCase())),wish:[...new Set(state.friends.flatMap(f=>uniqueLines(f.wishlist)))]}}
-export function concierge({request,friends,venue,policy,menu,plans=[]}){const q=String(request??'').toLowerCase();const mode=/potluck|shared dish/.test(q)?'potluck':/food court/.test(q)?'foodcourt':/progressive/.test(q)?'progressive':/bring|byof|takeout/.test(q)?'byof':venue?'fixed':'group';return {mode,options:fairRanking(friends,cuisines.join('\n'),plans).filter(x=>x.matches>0).slice(0,3),people:friends.map(f=>({name:f.name,...foodRescue(f,{menu,policy})})),note:venue?'Keep the host venue; coordinate individual meals.':'Choose a venue together, then confirm menu and venue rules.'}}
+export function concierge({request,friends,venue,policy,menu,plans=[]}){const q=String(request??'').toLowerCase();const mode=/potluck|shared dish/.test(q)?'potluck':/food court/.test(q)?'foodcourt':/progressive/.test(q)?'progressive':/bring|byof|takeout/.test(q)?'byof':venue?'fixed':'group';return {mode,options:fairRanking(friends,cuisines.join('\n'),plans).filter(x=>x.matches>0&&x.weighted>0).slice(0,3),people:friends.map(f=>({name:f.name,...foodRescue(f,{menu,policy})})),note:venue?'Keep the host venue; coordinate individual meals.':'Choose a venue together, then confirm menu and venue rules.'}}
 export function roulette(rows,random=Math.random){const eligible=rows.filter(x=>x.matches>0&&x.weighted>0);return eligible.length?eligible[Math.min(eligible.length-1,Math.floor(random()*eligible.length))]:null}
+
+// Ratings influence taste ordering, never ingredient safety or explicit restrictions.
+export function learnedDishes(friend,plans,exclude=''){
+ const data=new Map();
+ for(const p of plans){if(p.id===exclude||!p.members.includes(friend.id))continue;const r=p.feedback?.[friend.id],meal=p.responses?.[friend.id];if(!Number.isInteger(r?.rating)||r.rating<1||r.rating>5||!meal?.food?.trim()||!['venue','bring','delivery','share'].includes(meal.mode))continue;
+ const name=meal.food.trim().normalize('NFKC'),key=name.toLowerCase();const item=data.get(key)||{name,count:0,sum:0};item.count++;item.sum+=r.rating;data.set(key,item)}
+ return [...data.values()].map(x=>({name:x.name,count:x.count,average:x.sum/x.count})).sort((a,b)=>b.average-a.average||b.count-a.count)
+}
+export function personalizedIdeas(friend,menu,plans,exclude=''){
+ const history=learnedDishes(friend,plans,exclude);
+ // Rank the complete eligible set before truncating; explicit avoid/budget rules win.
+ return menuIdeas(friend,menu,friend.mood,Infinity).map(x=>{const h=history.find(y=>y.name.toLowerCase()===x.name.trim().normalize('NFKC').toLowerCase());const boost=h?(h.average-3)*Math.min(h.count,3)/3:0;const tags=new Set(x.tags.toLowerCase().split(/[,;]+/).map(t=>t.trim()));const taste=['spicy','healthy','sweet','savory'].reduce((sum,k)=>sum+(tags.has(k)?(Number(friend[k]??3)-3)*0.25:0),0);return {...x,history:h||null,rank:x.score+boost+taste}}).sort((a,b)=>b.rank-a.rank||b.score-a.score).slice(0,5)
+}
+// Share favorites by default; restrictions require explicit consent.
+export function passportSummary(friend,includeRestrictions=false){
+ const out=['FoodCircle • '+friend.name,'Favorites: '+(friend.likes||'Not specified')];
+ if(includeRestrictions)out.push('Avoid: '+(friend.avoid||'Not specified'),'Diet: '+(friend.diet||'Not specified'),'Allergies: '+(friend.allergy||'Not specified'),'Confirm ingredient and cross-contact details independently.');
+ return out.join('\n')
+}

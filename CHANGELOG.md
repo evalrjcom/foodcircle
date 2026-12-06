@@ -1,3 +1,11 @@
+# 0.3.2
+
+- Pin browser CI to Ubuntu 24.04 to restore Playwright compatibility.
+- Learn dish preferences from historical ratings; apply explicit taste tags to ranking without overriding known restrictions or budgets.
+- Add consent-based text Food Passport sharing and history view.
+- Align decimal expense validation and allow fractional meal budgets.
+- Exclude known allergy keywords from raw cuisine match counts; refresh offline cache.
+
 # 0.3.1
 
 - Add hypothetical compatibility lab and directions links.
