@@ -1,4 +1,4 @@
-import {validBackup,newId} from './model.mjs?v=038';
+import {validBackup,newId} from './model.mjs?v=039';
 // Portable packages are intentionally copies, not synchronization or account invitations.
 // Whitelist export fields: never include meal history, notes, ratings or expenses.
 function publicProfile(f,restrictions){
@@ -8,7 +8,7 @@ export function makePackage(state,kind,key,restrictions=false){
  let friends=[],groups=[],plans=[];
  if(kind==='friend'){const f=state.friends.find(x=>x.id===key);if(!f)throw Error('Friend not found');friends=[f]}
  else if(kind==='circle'){const g=state.groups.find(x=>x.id===key);if(!g)throw Error('Circle not found');groups=[{id:g.id,name:g.name,members:[...g.members]}];friends=state.friends.filter(f=>g.members.includes(f.id))}
- else if(kind==='gathering'){const p=state.plans.find(x=>x.id===key);if(!p)throw Error('Gathering not found');friends=state.friends.filter(f=>p.members.includes(f.id));plans=[{id:p.id,name:p.name,venue:p.venue,mode:p.mode,policy:'unknown',date:p.date,time:p.time,offset:p.offset||'',duration:p.duration||60,cuisine:p.cuisine||'',stops:p.stops||'',menu:p.menu,choices:p.choices,slots:p.slots,members:[...p.members],responses:{},votes:{},availability:{}}]}
+ else if(kind==='gathering'){const p=state.plans.find(x=>x.id===key);if(!p)throw Error('Gathering not found');friends=state.friends.filter(f=>p.members.includes(f.id));plans=[{id:p.id,name:p.name,venue:p.venue,mode:p.mode,policy:'unknown',date:p.date,time:p.time,offset:p.offset||'',duration:p.duration||60,cuisine:p.cuisine||'',stops:p.stops||'',menu:p.menu,choices:p.choices,slots:p.slots,members:[...p.members],responses:{},votes:{},availability:{},...(p.itinerary?{itinerary:p.itinerary.map(({id,name,address,date,time,duration,attendees})=>({id,name,address,date,time,duration,attendees}))}:{})}]}
  else throw Error('Unknown package type');
  const payload={version:1,friends:friends.map(f=>publicProfile(f,restrictions)),groups,plans};
  if(!validBackup(payload))throw Error('Invalid selected records');
@@ -31,7 +31,10 @@ export function mergePackage(state,pkg,generateId=newId){
  const mapping=new Map(clean.friends.map(f=>[f.id,fresh()]));
  const friends=clean.friends.map(f=>({...f,id:mapping.get(f.id)}));
  const groups=clean.groups.map(g=>({...g,id:fresh(),members:g.members.map(m=>mapping.get(m))}));
- const plans=clean.plans.map(p=>({...p,id:fresh(),members:p.members.map(m=>mapping.get(m))}));
+ const plans=clean.plans.map(p=>({...p,id:fresh(),members:p.members.map(m=>mapping.get(m)),
+  // Stop attendance references the copied profiles, never the original device's IDs.
+  ...(p.itinerary?{itinerary:p.itinerary.map(stop=>({...stop,attendees:stop.attendees.map(m=>mapping.get(m))}))}:{})
+ }));
  const result={...state,friends:[...state.friends,...friends],groups:[...state.groups,...groups],plans:[...state.plans,...plans]};
  if(!validBackup(result))throw Error('Import exceeds local limits or is invalid');
  return result
