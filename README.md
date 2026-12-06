@@ -9,3 +9,6 @@ Structured menu syntax: Dish | cuisine or ingredients | price. Unknown ingredien
 
 ## 0.3.0
 Local concierge (rules, not an LLM), food rescue, taste scales, reviews, fairness ranking, food roulette, bucket lists, food memories, food court/progressive formats, multi-slot availability, fixed-offset scheduling, equal expense split, read-only database table viewer, worker-based SQLite. No live routing, automatic availability, image recognition or cloud accounts. Times without explicit offsets are floating. For browser compatibility test the deployed app; classic worker dynamically imports the database module.
+
+## 0.3.3 startup recovery
+Safari and iOS use the same SQLite IndexedDB database through a main-thread adapter. Other browsers try a worker and fall back on startup failure. Open `?db=main&v=033` to force compatibility mode and bypass older navigation cache entries. Do not clear site data to update the app. CI exercises Chromium, forced worker failure, and WebKit. Real iOS testing remains necessary.

@@ -1,3 +1,11 @@
+# 0.3.3
+
+- Restore SQLite startup on Safari/iOS with main-thread compatibility mode and worker-startup fallback.
+- Preserve existing IndexedDB data and refuse to treat failed reads as an empty database.
+- Replace blocking startup alerts with recovery banner and display database mode/version.
+- Version entry module and cache; provide explicit cache-busting recovery URL.
+- Exercise Chromium, simulated worker failure, and WebKit in browser CI.
+
 # 0.3.2
 
 - Pin browser CI to Ubuntu 24.04 to restore Playwright compatibility.

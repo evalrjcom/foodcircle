@@ -1,8 +1,10 @@
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true});
+const engine=process.env.BROWSER==='webkit'?webkit:chromium;
+const browser=await engine.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
+ if(process.env.FORCE_WORKER_FAILURE==='1')await page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('Simulated worker startup failure')}}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:8000/');
@@ -12,6 +14,7 @@ try{
  await page.waitForFunction(()=>!document.querySelector('[data-action=demo]'));
  await page.reload();
  await page.getByRole('heading',{name:'Your data'}).waitFor();
+ if(process.env.BROWSER==='webkit'||process.env.FORCE_WORKER_FAILURE==='1')await page.getByText('Compatibility mode (main thread)',{exact:false}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Load sample friends'}).count(),0);
  await page.locator('[data-form=browse] button').click();
  await page.waitForFunction(()=>document.querySelector('.data-preview')?.textContent.includes('Alex'));

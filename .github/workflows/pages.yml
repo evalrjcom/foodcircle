@@ -26,16 +26,18 @@ jobs:
           node --check db-worker.js
           node --check db-client.mjs
           node --check sw.js
-          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs
+          node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs
           python3 -m json.tool manifest.webmanifest > /dev/null
       - name: Browser integration smoke test
         run: |
           mkdir -p vendor
           cp node_modules/sql.js/dist/sql-wasm.js node_modules/sql.js/dist/sql-wasm.wasm vendor/
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           python3 -m http.server 8000 > /tmp/foodcircle-server.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/ > /dev/null && break; sleep 1; done
           node browser.test.mjs
+          FORCE_WORKER_FAILURE=1 node browser.test.mjs
+          BROWSER=webkit node browser.test.mjs
   deploy:
     needs: test
     runs-on: ubuntu-24.04
