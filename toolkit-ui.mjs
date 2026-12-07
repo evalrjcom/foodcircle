@@ -1,5 +1,5 @@
-import {allowedMode,newId,uniqueLines,validDate,validTime} from './model.mjs?v=039';
-import {inviteGuest,checkInvitation,makeReply,reviewReply,readShortlist,venueRecord,hostOrder,compareMenus,itineraryCalendar,shoppingItems,dayOfItems,reviewBackup,combineBackup} from './toolkit.mjs?v=039';
+import {allowedMode,newId,uniqueLines,validDate,validTime} from './model.mjs?v=040';
+import {inviteGuest,checkInvitation,makeReply,reviewReply,readShortlist,venueRecord,hostOrder,compareMenus,itineraryCalendar,shoppingItems,dayOfItems,reviewBackup,combineBackup} from './toolkit.mjs?v=040';
 
 export function createToolkit({state,esc,field,select,textArea,title,button,participation,save,render,download,shareFile}){
  let card=null,reply=null,backup=null;
@@ -13,7 +13,7 @@ export function createToolkit({state,esc,field,select,textArea,title,button,part
  const linked=id=>'<a href="#plan/'+esc(id)+'">Back to gathering</a>';
  const log=(name,value)=>'<p><b>'+esc(name)+'</b> '+esc(value)+'</p>';
  const localSave=async updated=>{
-  await save({...state(),plans:state().plans.map(p=>p.id===updated.id?updated:p)});
+  if(!await save({...state(),plans:state().plans.map(p=>p.id===updated.id?updated:p)}))return;
   render();
  };
  const pickupSummary=g=>g.timing
@@ -181,7 +181,7 @@ export function createToolkit({state,esc,field,select,textArea,title,button,part
    case 'merge':{
     if(!backup||!confirm('Add new records and apply the selected conflict choices?'))return;
     const next=combineBackup(state(),backup,data.getAll('replace'));
-    await save(next);
+    if(!await save(next))return;
     backup=null;
     render();
     return;
@@ -221,7 +221,7 @@ export function createToolkit({state,esc,field,select,textArea,title,button,part
   if(action==='tool-apply-reply'){
    if(!reply||!confirm('Apply this guest reply to the local gathering?'))return;
    const updated=reviewReply(plan,reply);
-   await save({...state(),plans:state().plans.map(p=>p.id===id?updated:p)});
+   if(!await save({...state(),plans:state().plans.map(p=>p.id===id?updated:p)}))return;
    reply=null;
    render();
    return;

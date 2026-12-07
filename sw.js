@@ -1,13 +1,13 @@
 // Version every executable dependency to prevent mixed-release module graphs.
-const CACHE='foodcircle-v039';
-const ASSETS=['./','./index.html','./start.html','./launch-039.html','./launch-038.html','./launch-036.html','./launch-037.html','./foodcircle-039.js','./recovery.html','./style.css','./style.css?v=039','./boot.js?v=039','./start.mjs?v=039','./app.js?v=039','./model.mjs?v=039','./sqlite.mjs?v=039','./engines.mjs?v=039','./features.mjs?v=039','./db-worker.js?v=039','./menu-import.mjs?v=039','./exchange.mjs?v=039','./local-tools.mjs?v=039','./toolkit.mjs?v=039','./toolkit-ui.mjs?v=039','./store-adapter.mjs?v=039','./vendor/qrcode.js','./db-client.mjs?v=039','./vendor/sql-wasm.js?v=039','./vendor/sql-wasm.wasm?v=039','./recovery.js?v=039','./manifest.webmanifest','./icon.svg'];
+const CACHE='foodcircle-v040';
+const ASSETS=['./','./index.html','./start.html','./launch-040.html','./launch-039.html','./launch-038.html','./launch-036.html','./launch-037.html','./foodcircle-040.js','./recovery.html','./style.css','./style.css?v=040','./boot.js?v=040','./start.mjs?v=040','./app.js?v=040','./model.mjs?v=040','./sqlite.mjs?v=040','./engines.mjs?v=040','./features.mjs?v=040','./db-worker.js?v=040','./menu-import.mjs?v=040','./exchange.mjs?v=040','./local-tools.mjs?v=040','./toolkit.mjs?v=040','./toolkit-ui.mjs?v=040','./store-adapter.mjs?v=040','./vendor/qrcode.js','./db-client.mjs?v=040','./vendor/sql-wasm.js?v=040','./vendor/sql-wasm.wasm?v=040','./recovery.js?v=040','./manifest.webmanifest','./icon.svg'];
 const urls=new Set(ASSETS.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>/^foodcircle-v\d+$/.test(k)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // OCR models are large. Cache them after their first successful request.
 const ocrAssets=new Set(['tesseract.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz']
  .map(name=>new URL('./vendor/ocr/'+name,self.registration.scope).href));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(!u.href.startsWith(self.registration.scope))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.open(CACHE).then(c=>c.match(u.pathname.endsWith('/recovery.html')?'./recovery.html':u.pathname.endsWith('/launch-039.html')?'./launch-039.html':u.pathname.endsWith('/start.html')?'./start.html':'./index.html'))));return}if(ocrAssets.has(u.href)){
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(!u.href.startsWith(self.registration.scope))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.open(CACHE).then(c=>c.match(u.pathname.endsWith('/recovery.html')?'./recovery.html':u.pathname.endsWith('/launch-040.html')?'./launch-040.html':u.pathname.endsWith('/start.html')?'./start.html':'./index.html'))));return}if(ocrAssets.has(u.href)){
  e.respondWith((async()=>{
   const cached=await caches.match(e.request,{cacheName:CACHE});
   if(cached)return cached;

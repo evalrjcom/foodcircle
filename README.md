@@ -1,4 +1,4 @@
-# FoodCircle 0.3.9
+# FoodCircle 0.3.10
 
 FoodCircle helps a group share a gathering when people want different meals. It is a mobile-first, local-first PWA served by GitHub Pages. SQLite WASM stores relational snapshots in IndexedDB. A valid legacy localStorage snapshot migrates once and remains available for recovery. Backups contain private data.
 
@@ -10,7 +10,7 @@ FoodCircle helps a group share a gathering when people want different meals. It 
 - Add alternative slots in `YYYY-MM-DD HH:MM` format, collect availability and choose a slot to schedule. Legacy free-text poll labels remain usable. Set an explicit offset for a gathering in another time zone. An event without an offset uses floating local time for calendar export.
 - Confirm venue rules for pickup, delivery or outside dishes. Enter preparation and travel estimates to see a per-person timeline. Data includes JSON and SQLite backup tools, an integrity check and a read-only table viewer.
 
-Use `launch-039.html?db=main` for compatibility startup. Main-thread storage remains the default, including in Safari. `?db=worker` enables background processing with the same database. Open `recovery.html` to download saved bytes if SQLite startup fails. Keep backups before restoring data.
+Use `launch-040.html?db=main` for compatibility startup. Main-thread storage remains the default, including in Safari. `?db=worker` enables background processing with the same database. Open `recovery.html` to download saved bytes if SQLite startup fails. Keep backups before restoring data.
 
 ## Gathering toolkit
 

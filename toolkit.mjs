@@ -1,6 +1,6 @@
-import {allowedMode,calendar,uniqueLines,validBackup,validDate,validTime,newId} from './model.mjs?v=039';
-import {pickupPlan} from './exchange.mjs?v=039';
-import {menuIdeas,fairness} from './engines.mjs?v=039';
+import {allowedMode,calendar,uniqueLines,validBackup,validDate,validTime,newId} from './model.mjs?v=040';
+import {pickupPlan} from './exchange.mjs?v=040';
+import {menuIdeas,fairness} from './engines.mjs?v=040';
 
 const invitationFormat='foodcircle-invitation';
 const replyFormat='foodcircle-reply';
@@ -36,7 +36,7 @@ export function makeReply(invite,{slots,mode,food,arrival,notes}){
 }
 
 export function reviewReply(plan,reply){
- if(reply?.format!==replyFormat||reply.version!==1||reply.planId!==plan?.id||!plan.members.includes(reply.guestId)){
+ if(!plan||reply?.format!==replyFormat||reply.version!==1||reply.planId!==plan?.id||!plan.members.includes(reply.guestId)){
   throw Error('This reply does not match an invited guest in a local gathering.');
  }
  if(reply.event!==dayKey(plan))throw Error('The gathering time or venue changed. Send a fresh invitation.');
@@ -73,12 +73,20 @@ export function repeatGathering(plan,date){
  if(!validDate(date))throw Error('Enter a valid repeat date.');
  const start=Date.parse(plan.date+'T00:00Z'),next=Date.parse(date+'T00:00Z');
  // Keep the itinerary's relative dates and reseat all prior attendance and votes.
- const itinerary=(plan.itinerary||[]).map(stop=>({...stop,date:new Date(Date.parse(stop.date+'T00:00Z')+next-start).toISOString().slice(0,10)}));
+ const itinerary=(plan.itinerary||[]).map(stop=>{
+  const shifted=new Date(Date.parse(stop.date+'T00:00Z')+next-start).toISOString().split('T')[0];
+  if(!validDate(shifted))throw Error('The repeat date puts an itinerary stop outside the supported calendar range.');
+  return {...stop,date:shifted};
+ });
  return {...plan,id:newId(),date,offset:'',policy:'unknown',slots:'',itinerary,hostId:'',
   responses:{},votes:{},availability:{},feedback:{},multiAvailability:{},shoppingDone:[]};
 }
 
 export function compareMenus(plans,friends,history){
+ const weights=new Map(friends.map(friend=>{
+  const {average}=fairness(friend,history);
+  return [friend.id,average===null?1:1+(5-average)/4];
+ }));
  return plans.map(plan=>{
   const guests=friends.map(friend=>{
    const ideas=menuIdeas(friend,plan.menu,friend.mood,Infinity);
@@ -86,10 +94,7 @@ export function compareMenus(plans,friends,history){
    const matches=budget.filter(dish=>dish.score>0);
    return {friend,ideas:budget.slice(0,3),unpriced:ideas.length-budget.length,match:matches.length>0};
   });
-  const fit=guests.reduce((score,guest)=>{
-   const average=fairness(guest.friend,history).average;
-   return score+(guest.match?(average===null?1:1+(5-average)/4):0);
-  },0);
+  const fit=guests.reduce((score,guest)=>score+(guest.match?weights.get(guest.friend.id):0),0);
   return {plan,guests,fit};
  }).sort((a,b)=>b.fit-a.fit);
 }
@@ -125,10 +130,20 @@ export function dayOfItems(plan,person){
 const collections=['friends','groups','plans'];
 // Compare data structurally so JSON key order cannot turn an identical record into a conflict.
 function equal(a,b){
- if(a===b)return true;
- if(a===null||b===null||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
- const keys=Object.keys(a);
- return keys.length===Object.keys(b).length&&keys.every(key=>Object.prototype.hasOwnProperty.call(b,key)&&equal(a[key],b[key]));
+ // Backups may carry deeply nested future fields. Compare with an explicit stack.
+ const pending=[[a,b]];
+ while(pending.length){
+  const [left,right]=pending.pop();
+  if(left===right)continue;
+  if(!left||!right||typeof left!=='object'||typeof right!=='object'||Array.isArray(left)!==Array.isArray(right))return false;
+  const keys=Object.keys(left);
+  if(keys.length!==Object.keys(right).length)return false;
+  for(const key of keys){
+   if(!Object.prototype.hasOwnProperty.call(right,key))return false;
+   pending.push([left[key],right[key]]);
+  }
+ }
+ return true;
 }
 
 export function reviewBackup(local,incoming){

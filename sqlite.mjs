@@ -1,4 +1,4 @@
-import {validBackup,newId} from './model.mjs?v=039';
+import {validBackup,newId} from './model.mjs?v=040';
 // A portable relational schema. The JSON columns retain forward-compatible optional profile fields.
 export const schema = [
  'CREATE TABLE IF NOT EXISTS friends(id TEXT PRIMARY KEY, payload TEXT NOT NULL)',
@@ -38,29 +38,38 @@ export function decode(SQL,bytes){
  if(rows('PRAGMA integrity_check')[0]?.integrity_check!=='ok'||rows('PRAGMA foreign_key_check').length)throw Error('Database integrity failed');
  const parse=r=>{const x=JSON.parse(r.payload);if(x.id!==r.id)throw Error('Identifier mismatch');return x};
  // Read each relationship table once and preserve insertion order for members.
- const grouped=(table,key)=>{
+ const grouped=(table,key,parents)=>{
   const rowsByParent=new Map();
   for(const row of rows('SELECT * FROM '+table+' ORDER BY rowid')){
-   if(!rowsByParent.has(row[key]))rowsByParent.set(row[key],[]);
-   rowsByParent.get(row[key]).push(row);
+   const parent=row[key];
+   // Validate references independently of the schema declared in an imported database.
+   if(!parents.has(parent))throw Error('Invalid database relationship');
+   if(!rowsByParent.has(parent))rowsByParent.set(parent,new Map());
+   const siblings=rowsByParent.get(parent);
+   if(siblings.has(row.friend_id))throw Error('Duplicate database relationship');
+   siblings.set(row.friend_id,row);
   }
-  return id=>rowsByParent.get(id)||[];
+  return id=>[...rowsByParent.get(id)?.values()||[]];
  };
- const circleMembers=grouped('circle_members','circle_id');
- const gatheringMembers=grouped('gathering_members','gathering_id');
- const meals=grouped('meal_plans','gathering_id');
- const votes=grouped('votes','gathering_id');
- const availability=grouped('availability','gathering_id');
+ const friends=rows('SELECT * FROM friends ORDER BY rowid').map(parse);
+ const circles=rows('SELECT * FROM circles ORDER BY rowid').map(parse);
+ const gatherings=rows('SELECT * FROM gatherings ORDER BY rowid').map(parse);
+ const identifiers=items=>new Set(items.map(item=>item.id));
+ const circleMembers=grouped('circle_members','circle_id',identifiers(circles));
+ const gatheringIds=identifiers(gatherings);
+ const gatheringMembers=grouped('gathering_members','gathering_id',gatheringIds);
+ const meals=grouped('meal_plans','gathering_id',gatheringIds);
+ const votes=grouped('votes','gathering_id',gatheringIds);
+ const availability=grouped('availability','gathering_id',gatheringIds);
  const members=rows=>rows.map(x=>x.friend_id);
  const choices=rows=>Object.fromEntries(rows.map(x=>[x.friend_id,x.choice]));
- const friends=rows('SELECT * FROM friends ORDER BY rowid').map(parse);
- const groups=rows('SELECT * FROM circles ORDER BY rowid').map(r=>({...parse(r),members:members(circleMembers(r.id))}));
- const plans=rows('SELECT * FROM gatherings ORDER BY rowid').map(r=>({
-  ...parse(r),
-  members:members(gatheringMembers(r.id)),
-  responses:Object.fromEntries(meals(r.id).map(x=>[x.friend_id,JSON.parse(x.payload)])),
-  votes:choices(votes(r.id)),
-  availability:choices(availability(r.id))
+ const groups=circles.map(group=>({...group,members:members(circleMembers(group.id))}));
+ const plans=gatherings.map(plan=>({
+  ...plan,
+  members:members(gatheringMembers(plan.id)),
+  responses:Object.fromEntries(meals(plan.id).map(x=>[x.friend_id,JSON.parse(x.payload)])),
+  votes:choices(votes(plan.id)),
+  availability:choices(availability(plan.id))
  }));
  const state={version:1,friends,groups,plans};if(!validBackup(state))throw Error('Invalid database records');return state
  }finally{db.close()}
@@ -68,12 +77,49 @@ export function decode(SQL,bytes){
 // Restores also use compare-and-swap. A confirmation in one tab cannot override a newer save in another.
 export class SQLiteStore {
  constructor(SQL,db){this.SQL=SQL;this.db=db;this.rev=null}
- static async open(SQL){const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('foodcircle-sqlite',1);r.onupgradeneeded=()=>r.result.createObjectStore('snapshots');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Database upgrade blocked'))});return new SQLiteStore(SQL,db)}
+ static async open(SQL){
+  const db=await new Promise((resolve,reject)=>{
+   const request=indexedDB.open('foodcircle-sqlite',1);
+   let blocked=false;
+   request.onupgradeneeded=()=>request.result.createObjectStore('snapshots');
+   request.onblocked=()=>{blocked=true;reject(Error('Database upgrade blocked'))};
+   request.onerror=()=>reject(request.error);
+   request.onsuccess=()=>{
+    // A previously blocked request can succeed after its caller has already given up.
+    if(blocked){request.result.close();return}
+    resolve(request.result);
+   };
+  });
+  db.onversionchange=()=>db.close();
+  return new SQLiteStore(SQL,db);
+ }
  async read(){return new Promise((resolve,reject)=>{const r=this.db.transaction('snapshots').objectStore('snapshots').get('current');r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(r.error)})}
  async load(){const row=await this.read();this.rev=row?.rev??null;return row?decode(this.SQL,row.bytes):null}
  async raw(){return (await this.read())?.bytes??null}
- async save(state){const bytes=encode(this.SQL,state);const expected=this.rev;const rev=newId();await new Promise((resolve,reject)=>{const tx=this.db.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots');let conflict=false;const r=store.get('current');r.onsuccess=()=>{if((r.result?.rev??null)!==expected){conflict=true;tx.abort();return}store.put({rev,bytes},'current')};tx.oncomplete=resolve;tx.onabort=()=>reject(Error(conflict?'Another tab changed the database. Export edits and reload.':'Database transaction aborted'));tx.onerror=()=>reject(tx.error)});this.rev=rev;return {bytes:bytes.byteLength,tables:tables.length,integrity:'Encoded'}}
+ async save(state){
+  const bytes=encode(this.SQL,state),expected=this.rev,rev=newId();
+  await new Promise((resolve,reject)=>{
+   const tx=this.db.transaction('snapshots','readwrite');
+   const store=tx.objectStore('snapshots');
+   const read=store.get('current');
+   let failure;
+   read.onsuccess=()=>{
+    if((read.result?.rev??null)!==expected){
+     failure=Error('Another tab changed the database. Export edits and reload.');
+     tx.abort();
+     return;
+    }
+    try{store.put({rev,bytes},'current')}
+    catch(error){failure=error;tx.abort()}
+   };
+   tx.oncomplete=resolve;
+   // A bubbling request error can arrive before tx.error is populated. Reject on abort.
+   tx.onabort=()=>reject(failure||tx.error||Error('Database transaction aborted'));
+  });
+  this.rev=rev;
+  return {bytes:bytes.byteLength,tables:tables.length,integrity:'Encoded'};
+ }
  async importBytes(bytes){return decode(this.SQL,bytes)}
- async browse(table){if(!tables.includes(table))throw Error('Unknown table');const bytes=await this.raw();if(!bytes)return [];const db=new this.SQL.Database(bytes);try{const result=db.exec('SELECT * FROM '+table+' LIMIT 100');return result.length?result[0].values.map(row=>Object.fromEntries(result[0].columns.map((c,i)=>[c,row[i]]))):[]}finally{db.close()}}
+ async browse(table){if(!tables.includes(table))throw Error('Unknown table');const bytes=await this.raw();if(!bytes)return [];const db=new this.SQL.Database(bytes);try{db.run('PRAGMA trusted_schema=OFF');const result=db.exec('SELECT * FROM '+table+' LIMIT 100');return result.length?result[0].values.map(row=>Object.fromEntries(result[0].columns.map((c,i)=>[c,row[i]]))):[]}finally{db.close()}}
  async diagnostics(){const bytes=await this.raw();if(!bytes)return {bytes:0,tables:tables.length,integrity:'Empty'};decode(this.SQL,bytes);return {bytes:bytes.byteLength,tables:tables.length,integrity:'OK'}}
 }
