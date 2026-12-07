@@ -31,7 +31,7 @@ jobs:
           node --check local-tools.mjs
           node --check toolkit.mjs
           node --check toolkit-ui.mjs
-          node --check foodcircle-039.js
+          node --check foodcircle-040.js
           node build-bundle.mjs --check
           node --check boot.js
           node --check start.mjs

@@ -22,3 +22,18 @@ test('legacy meal records and optional pickup estimates use the same schema',()=
  updated.plans[0].responses.a.prep='721';
  assert.throws(()=>encode(SQL,updated),/Invalid database state/);
 });
+test('reject orphan and duplicate relationships even when the imported table has no foreign keys',()=>{
+ const state={version:1,friends:[f],groups:[],plans:[p]};
+ const pristine=encode(SQL,state);
+ for(const inserts of [
+  [['missing-plan',f.id,'Pizza']],
+  [[p.id,f.id,'Pizza'],[p.id,f.id,'Soup']]
+ ]){
+  const db=new SQL.Database(pristine);
+  try{
+   db.run('DROP TABLE votes; CREATE TABLE votes(gathering_id TEXT, friend_id TEXT, choice TEXT)');
+   for(const values of inserts)db.run('INSERT INTO votes VALUES (?,?,?)',values);
+   assert.throws(()=>decode(SQL,db.export()),/database relationship/);
+  }finally{db.close()}
+ }
+});

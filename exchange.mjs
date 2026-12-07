@@ -1,4 +1,4 @@
-import {validBackup,newId} from './model.mjs?v=039';
+import {validBackup,newId,validDate,validTime} from './model.mjs?v=040';
 // Portable packages are intentionally copies, not synchronization or account invitations.
 // Whitelist export fields: never include meal history, notes, ratings or expenses.
 function publicProfile(f,restrictions){
@@ -41,9 +41,11 @@ export function mergePackage(state,pkg,generateId=newId){
 }
 // User-supplied durations only; carry dates across midnight in venue-local wall time.
 export function pickupPlan(date,arrival,travel,prep){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival))return null;
+ if(!validDate(date)||!validTime(arrival))return null;
  if(![travel,prep].every(v=>typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=720))return null;
- const base=Date.parse(date+'T'+arrival+':00Z');if(!Number.isFinite(base)||new Date(base).toISOString().slice(0,10)!==date)return null;
+ const base=Date.parse(date+'T'+arrival+':00Z');
+ const order=base-(travel+prep)*60000;
+ if(!validDate(new Date(order).toISOString().split('T')[0]))return null;
  const display=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ');
- return {orderBy:display(base-(travel+prep)*60000),pickupBy:display(base-travel*60000),arrival:display(base)}
+ return {orderBy:display(order),pickupBy:display(base-travel*60000),arrival:display(base)}
 }
