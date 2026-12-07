@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import initSqlJs from './vendor/sql-wasm.js';
-import {encode,decode} from './sqlite.mjs';
+import {encode,decode,SQLiteStore} from './sqlite.mjs';
 import {menuIdeas,venueRanking,coordination} from './engines.mjs';
 const SQL=await initSqlJs();
 const f={id:'a',name:'Alex',likes:'pizza',avoid:'onion',allergy:'peanut',diet:'',budget:20};
@@ -36,4 +36,19 @@ test('reject orphan and duplicate relationships even when the imported table has
    assert.throws(()=>decode(SQL,db.export()),/database relationship/);
   }finally{db.close()}
  }
+});
+
+test('a failed snapshot write aborts and leaves its loaded revision intact',async()=>{
+ const read={result:{rev:'before'}};
+ const tx={
+  objectStore:()=>({
+   get(){queueMicrotask(()=>read.onsuccess());return read},
+   put(){throw new DOMException('Quota exceeded','QuotaExceededError')}
+  }),
+  abort(){queueMicrotask(()=>this.onabort())}
+ };
+ const store=new SQLiteStore(SQL,{transaction:()=>tx});
+ store.rev='before';
+ await assert.rejects(store.save({version:1,friends:[],groups:[],plans:[]}),{name:'QuotaExceededError'});
+ assert.equal(store.rev,'before');
 });

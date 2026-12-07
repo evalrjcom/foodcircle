@@ -248,7 +248,29 @@ class SQLiteStore {
  async read(){return new Promise((resolve,reject)=>{const r=this.db.transaction('snapshots').objectStore('snapshots').get('current');r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(r.error)})}
  async load(){const row=await this.read();this.rev=row?.rev??null;return row?decode(this.SQL,row.bytes):null}
  async raw(){return (await this.read())?.bytes??null}
- async save(state){const bytes=encode(this.SQL,state);const expected=this.rev;const rev=newId();await new Promise((resolve,reject)=>{const tx=this.db.transaction('snapshots','readwrite');const store=tx.objectStore('snapshots');let conflict=false;const r=store.get('current');r.onsuccess=()=>{if((r.result?.rev??null)!==expected){conflict=true;tx.abort();return}store.put({rev,bytes},'current')};tx.oncomplete=resolve;tx.onabort=()=>reject(Error(conflict?'Another tab changed the database. Export edits and reload.':'Database transaction aborted'));tx.onerror=()=>reject(tx.error)});this.rev=rev;return {bytes:bytes.byteLength,tables:tables.length,integrity:'Encoded'}}
+ async save(state){
+  const bytes=encode(this.SQL,state),expected=this.rev,rev=newId();
+  await new Promise((resolve,reject)=>{
+   const tx=this.db.transaction('snapshots','readwrite');
+   const store=tx.objectStore('snapshots');
+   const read=store.get('current');
+   let failure;
+   read.onsuccess=()=>{
+    if((read.result?.rev??null)!==expected){
+     failure=Error('Another tab changed the database. Export edits and reload.');
+     tx.abort();
+     return;
+    }
+    try{store.put({rev,bytes},'current')}
+    catch(error){failure=error;tx.abort()}
+   };
+   tx.oncomplete=resolve;
+   // A bubbling request error can arrive before tx.error is populated. Reject on abort.
+   tx.onabort=()=>reject(failure||tx.error||Error('Database transaction aborted'));
+  });
+  this.rev=rev;
+  return {bytes:bytes.byteLength,tables:tables.length,integrity:'Encoded'};
+ }
  async importBytes(bytes){return decode(this.SQL,bytes)}
  async browse(table){if(!tables.includes(table))throw Error('Unknown table');const bytes=await this.raw();if(!bytes)return [];const db=new this.SQL.Database(bytes);try{db.run('PRAGMA trusted_schema=OFF');const result=db.exec('SELECT * FROM '+table+' LIMIT 100');return result.length?result[0].values.map(row=>Object.fromEntries(result[0].columns.map((c,i)=>[c,row[i]]))):[]}finally{db.close()}}
  async diagnostics(){const bytes=await this.raw();if(!bytes)return {bytes:0,tables:tables.length,integrity:'Empty'};decode(this.SQL,bytes);return {bytes:bytes.byteLength,tables:tables.length,integrity:'OK'}}
