@@ -9,9 +9,9 @@ try{
  if(process.env.FORCE_WORKER_FAILURE==='1')await page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('Simulated worker startup failure')}}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- await page.goto(base+'launch-040.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
+ await page.goto(base+'launch-041.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
  await page.getByRole('heading',{name:'Good food. Better company.'}).waitFor();
- await page.goto(base+'launch-040.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
+ await page.goto(base+'launch-041.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
  await page.getByRole('button',{name:'Load sample friends'}).click();
  await page.waitForFunction(()=>!document.querySelector('[data-action=demo]'));
  await page.reload();
@@ -44,6 +44,9 @@ try{
  await page.locator('[data-form=multi]').first().getByRole('button').click();
  await page.getByText('2028-02-29 19:30 · 1/3',{exact:false}).first().waitFor();
  await page.getByRole('button',{name:'Use 2028-02-29 19:30'}).click();
+ await page.getByRole('button',{name:'Preview changes'}).click();
+ await page.getByRole('button',{name:'Apply reschedule'}).click();
+ await page.getByRole('link',{name:'Back to gathering'}).click();
  await page.waitForFunction(()=>document.querySelector('main')?.textContent.includes('2028-02-29 19:30'));
  await page.goto(base+'#discover');
  await page.getByText('Great gathering',{exact:false}).waitFor();
@@ -95,7 +98,7 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('h2')].filter(h=>h.textContent==='Alex').length===2);
  // Two adapters share a database, and a stale tab cannot overwrite newer data with a restore.
  const revision=await page.evaluate(async()=>{
-  const {openMainStore}=await import('./db-client.mjs?v=040');
+  const {openMainStore}=await import('./db-client.mjs?v=041');
   const first=await openMainStore();
   const second=await openMainStore();
   const snapshot=await first.load();

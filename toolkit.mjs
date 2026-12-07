@@ -1,6 +1,6 @@
-import {allowedMode,calendar,uniqueLines,validBackup,validDate,validTime,newId} from './model.mjs?v=040';
-import {pickupPlan} from './exchange.mjs?v=040';
-import {menuIdeas,fairness} from './engines.mjs?v=040';
+import {allowedMode,calendar,uniqueLines,validBackup,validDate,validTime,newId} from './model.mjs?v=041';
+import {pickupPlan} from './exchange.mjs?v=041';
+import {menuIdeas,fairness} from './engines.mjs?v=041';
 
 const invitationFormat='foodcircle-invitation';
 const replyFormat='foodcircle-reply';
@@ -78,7 +78,8 @@ export function repeatGathering(plan,date){
   if(!validDate(shifted))throw Error('The repeat date puts an itinerary stop outside the supported calendar range.');
   return {...stop,date:shifted};
  });
- return {...plan,id:newId(),date,offset:'',policy:'unknown',slots:'',itinerary,hostId:'',
+ const {ingredientChecks,lastScheduleChange,...template}=plan;
+ return {...template,id:newId(),date,offset:'',policy:'unknown',slots:'',itinerary,hostId:'',
   responses:{},votes:{},availability:{},feedback:{},multiAvailability:{},shoppingDone:[]};
 }
 

@@ -1,5 +1,5 @@
-import {uniqueLines,validDate,validTime} from './model.mjs?v=040';
-import {menuIdeas,fairness} from './engines.mjs?v=040';
+import {uniqueLines,validDate,validTime} from './model.mjs?v=041';
+import {menuIdeas,fairness} from './engines.mjs?v=041';
 const terms=v=>[...new Set(String(v??'').normalize('NFKC').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean))];
 export const cuisines=['Italian','Japanese','Mexican','Korean','Thai','Indian','Mediterranean','Vietnamese','Chinese','American','Ethiopian','French'];
 export function tasteDNA(f){return ['spicy','adventurous','healthy','sweet','savory'].map(k=>({label:k,value:Math.max(0,Math.min(5,Number(f[k]??3)||0))}))}
@@ -28,14 +28,21 @@ function occupiedTimes(plan){
   const start=eventTime({...stop,offset:plan.offset});
   // A progressive dinner occupies each stop's actual attendees and time window.
   const members=(stop.attendees||plan.members).filter(id=>plan.responses?.[id]?.mode!=='decline');
-  return {start,end:start+Number(stop.duration||60)*60000,members};
+  return {start,end:start+Number(stop.duration||60)*60000,members,name:stop===plan?plan.name:stop.name};
  });
 }
-export function conflicts(plan,plans){
+export function scheduleOverlaps(plan,plans){
  const intervals=occupiedTimes(plan);
- return plans.filter(other=>other.id!==plan.id&&occupiedTimes(other).some(b=>intervals.some(a=>
-  a.start<b.end&&b.start<a.end&&a.members.some(id=>b.members.includes(id))
- )));
+ return plans.filter(other=>other.id!==plan.id).flatMap(other=>occupiedTimes(other).flatMap(b=>
+  intervals.flatMap(a=>{
+   if(!(a.start<b.end&&b.start<a.end))return [];
+   const members=a.members.filter(id=>b.members.includes(id));
+   return members.length?[{stop:a.name,other,otherStop:b.name,members}]:[];
+  })
+ ));
+}
+export function conflicts(plan,plans){
+ return [...new Set(scheduleOverlaps(plan,plans).map(overlap=>overlap.other))];
 }
 export function splitExpenses(p){const entries=p.members.map(id=>({id,cents:p.responses?.[id]?.cost==null||p.responses[id].cost===''?null:Math.round(Number(p.responses[id].cost)*100)})).filter(x=>Number.isSafeInteger(x.cents)&&x.cents>=0);const total=entries.reduce((n,x)=>n+x.cents,0),share=entries.length?Math.floor(total/entries.length):0;return {total,entries:entries.map((x,i)=>({...x,share:share+(i<total-share*entries.length?1:0)}))}}
 export function discoveries(state){const reviewed=state.plans.filter(p=>Object.keys(p.feedback||{}).length);const tags=new Set(reviewed.flatMap(p=>terms(p.cuisine)));return {reviewed:reviewed.length,cuisines:[...tags],challenge:cuisines.filter(c=>!tags.has(c.toLowerCase())),wish:[...new Set(state.friends.flatMap(f=>uniqueLines(f.wishlist)))]}}
