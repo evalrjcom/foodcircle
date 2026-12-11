@@ -128,15 +128,21 @@ function occupiedTimes(plan){
   return {start,end:start+Number(stop.duration||60)*60000,members,name:stop===plan?plan.name:stop.name};
  });
 }
-function scheduleOverlaps(plan,plans){
+function scheduleOverlaps(plan,plans,{includeStops=false}={}){
  const intervals=occupiedTimes(plan);
- return plans.filter(other=>other.id!==plan.id).flatMap(other=>occupiedTimes(other).flatMap(b=>
-  intervals.flatMap(a=>{
-   if(!(a.start<b.end&&b.start<a.end))return [];
-   const members=a.members.filter(id=>b.members.includes(id));
-   return members.length?[{stop:a.name,other,otherStop:b.name,members}]:[];
-  })
+ const compare=(a,b,other)=>{
+  if(!(a.start<b.end&&b.start<a.end))return [];
+  const members=a.members.filter(id=>b.members.includes(id));
+  return members.length?[{stop:a.name,other,otherStop:b.name,members}]:[];
+ };
+ const overlaps=plans.filter(other=>other.id!==plan.id).flatMap(other=>occupiedTimes(other).flatMap(b=>
+  intervals.flatMap(a=>compare(a,b,other))
  ));
+ // Compare each pair once so a guest double-booked within an itinerary is visible.
+ if(includeStops)intervals.forEach((a,index)=>{
+  for(let i=index+1;i<intervals.length;i++)overlaps.push(...compare(a,intervals[i],plan));
+ });
+ return overlaps;
 }
 function conflicts(plan,plans){
  return [...new Set(scheduleOverlaps(plan,plans).map(overlap=>overlap.other))];
@@ -875,8 +881,9 @@ function previewReschedule(plan,input,plans){
    return [id,shifted];
   }));
  }
+ // A dated poll records local clock time; an offset change needs fresh confirmation.
  const availability=plan.members.map(id=>({
-  id,before:knownAvailability(plan,id,before),after:knownAvailability(plan,id,after)
+  id,before:knownAvailability(plan,id,before),after:before.offset===after.offset?knownAvailability(plan,id,after):'unknown'
  })).filter(row=>row.before!=='declined'&&row.before!==row.after);
  // Match by ID, since the timeline itself is sorted by deadline.
  const oldPickups=new Map(dayOfItems(plan,id=>id).map(item=>[item.id,item.timing]));
@@ -884,7 +891,7 @@ function previewReschedule(plan,input,plans){
   id:item.id,before:oldPickups.get(item.id),after:item.timing
  })).filter(row=>JSON.stringify(row.before)!==JSON.stringify(row.after));
  next.lastScheduleChange={before,after,pickupChanges};
- return {next,before,after,availability,pickupChanges,overlaps:scheduleOverlaps(next,plans),venueChanged};
+ return {next,before,after,availability,pickupChanges,overlaps:scheduleOverlaps(next,plans,{includeStops:true}),venueChanged};
 }
 
 function currentChange(plan){
@@ -942,7 +949,8 @@ function ingredientHistory(plans,venue,today,query=''){
 async function inspectBackupFile(file,readSQLite){
  if(!file?.size||file.size>20*1024*1024)throw Error('Choose a backup up to 20 MB.');
  const header=new Uint8Array(await file.slice(0,16).arrayBuffer());
- const sqlite=new TextDecoder().decode(header)==='SQLite format 3\0'||/\.(db|sqlite|sqlite3)$/i.test(file.name);
+ // Read the format from the bytes, since downloads can be renamed before import.
+ const sqlite=new TextDecoder().decode(header)==='SQLite format 3\0';
  const value=sqlite?await readSQLite(await file.arrayBuffer()):JSON.parse(await file.text());
  if(!validBackup(value))throw Error('Invalid FoodCircle backup.');
  return {value,format:sqlite?'SQLite':'JSON',bytes:file.size,profiles:value.friends.length,circles:value.groups.length,gatherings:value.plans.length};
@@ -1034,6 +1042,8 @@ function createToolkit({state,esc,field,select,textArea,title,button,participati
    +field('offset','UTC offset (optional)',draft.offset,'text','placeholder="−08:00" maxlength="6"')+field('venue','New venue',draft.venue),'Preview changes')
    +(result?.next.id===id?'<div id="reschedule-preview">'+panel('Impact preview',
     log('Proposed schedule',result.after.date+' '+result.after.time+' '+(result.after.offset||'local time')+' · '+(result.after.venue||'Venue undecided'))
+    +(result.next.mode==='progressive'&&result.next.itinerary?.length?'<h3>Proposed stops</h3>'
+     +result.next.itinerary.map(stop=>log(stop.name,stop.date+' '+stop.time)).join(''):'')
     +'<h3>Guest availability</h3>'+(availability||'<p>No known availability changes.</p>')
     +'<h3>Overlaps at the proposed time</h3>'+(overlap||'<p>No recorded overlaps.</p>')
     +'<h3>Pickup deadlines</h3>'+(pickup||'<p>No recorded pickup deadlines change.</p>')
@@ -1187,7 +1197,7 @@ function createToolkit({state,esc,field,select,textArea,title,button,participati
   const original=planFor(formNode.dataset.id),plan=original?JSON.parse(JSON.stringify(original)):null;
   switch(formNode.dataset.toolkit){
    case 'reschedule':
-    rescheduleResult=null;
+    invalidateReschedule();
     rescheduleDraft={id:plan.id,values:v};
     rescheduleResult=previewReschedule(plan,v,state().plans);
     render();

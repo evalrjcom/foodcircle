@@ -56,3 +56,14 @@ test('portable gathering files omit verification history and targeted pickup cha
  assert.equal(shared.payload.plans[0].ingredientChecks,undefined);
  assert.equal(shared.payload.plans[0].lastScheduleChange,undefined);
 });
+test('reschedule warns about overlapping stops and requires a fresh reply after an offset change',()=>{
+ const second={...plan.itinerary[0],id:'second',name:'Coffee',time:'00:45'};
+ const withStops={...plan,itinerary:[...plan.itinerary,second]};
+ const preview=previewReschedule(withStops,{...withStops,offset:'-05:00'},[withStops]);
+ assert.deepEqual(preview.availability,[{id:'a',before:'available',after:'unknown'}]);
+ assert.deepEqual(preview.overlaps.map(row=>[row.stop,row.otherStop,row.members]),[['Dessert','Coffee',['a']]]);
+});
+test('a JSON backup remains readable if renamed with a database extension',async()=>{
+ const report=await inspectBackupFile(new File([JSON.stringify(backup)],'renamed.db'));
+ assert.equal(report.format,'JSON');
+});

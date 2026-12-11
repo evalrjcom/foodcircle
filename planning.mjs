@@ -47,8 +47,9 @@ export function previewReschedule(plan,input,plans){
    return [id,shifted];
   }));
  }
+ // A dated poll records local clock time; an offset change needs fresh confirmation.
  const availability=plan.members.map(id=>({
-  id,before:knownAvailability(plan,id,before),after:knownAvailability(plan,id,after)
+  id,before:knownAvailability(plan,id,before),after:before.offset===after.offset?knownAvailability(plan,id,after):'unknown'
  })).filter(row=>row.before!=='declined'&&row.before!==row.after);
  // Match by ID, since the timeline itself is sorted by deadline.
  const oldPickups=new Map(dayOfItems(plan,id=>id).map(item=>[item.id,item.timing]));
@@ -56,7 +57,7 @@ export function previewReschedule(plan,input,plans){
   id:item.id,before:oldPickups.get(item.id),after:item.timing
  })).filter(row=>JSON.stringify(row.before)!==JSON.stringify(row.after));
  next.lastScheduleChange={before,after,pickupChanges};
- return {next,before,after,availability,pickupChanges,overlaps:scheduleOverlaps(next,plans),venueChanged};
+ return {next,before,after,availability,pickupChanges,overlaps:scheduleOverlaps(next,plans,{includeStops:true}),venueChanged};
 }
 
 export function currentChange(plan){
@@ -114,7 +115,8 @@ export function ingredientHistory(plans,venue,today,query=''){
 export async function inspectBackupFile(file,readSQLite){
  if(!file?.size||file.size>20*1024*1024)throw Error('Choose a backup up to 20 MB.');
  const header=new Uint8Array(await file.slice(0,16).arrayBuffer());
- const sqlite=new TextDecoder().decode(header)==='SQLite format 3\0'||/\.(db|sqlite|sqlite3)$/i.test(file.name);
+ // Read the format from the bytes, since downloads can be renamed before import.
+ const sqlite=new TextDecoder().decode(header)==='SQLite format 3\0';
  const value=sqlite?await readSQLite(await file.arrayBuffer()):JSON.parse(await file.text());
  if(!validBackup(value))throw Error('Invalid FoodCircle backup.');
  return {value,format:sqlite?'SQLite':'JSON',bytes:file.size,profiles:value.friends.length,circles:value.groups.length,gatherings:value.plans.length};

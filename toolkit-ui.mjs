@@ -81,6 +81,8 @@ export function createToolkit({state,esc,field,select,textArea,title,button,part
    +field('offset','UTC offset (optional)',draft.offset,'text','placeholder="−08:00" maxlength="6"')+field('venue','New venue',draft.venue),'Preview changes')
    +(result?.next.id===id?'<div id="reschedule-preview">'+panel('Impact preview',
     log('Proposed schedule',result.after.date+' '+result.after.time+' '+(result.after.offset||'local time')+' · '+(result.after.venue||'Venue undecided'))
+    +(result.next.mode==='progressive'&&result.next.itinerary?.length?'<h3>Proposed stops</h3>'
+     +result.next.itinerary.map(stop=>log(stop.name,stop.date+' '+stop.time)).join(''):'')
     +'<h3>Guest availability</h3>'+(availability||'<p>No known availability changes.</p>')
     +'<h3>Overlaps at the proposed time</h3>'+(overlap||'<p>No recorded overlaps.</p>')
     +'<h3>Pickup deadlines</h3>'+(pickup||'<p>No recorded pickup deadlines change.</p>')
@@ -234,7 +236,7 @@ export function createToolkit({state,esc,field,select,textArea,title,button,part
   const original=planFor(formNode.dataset.id),plan=original?JSON.parse(JSON.stringify(original)):null;
   switch(formNode.dataset.toolkit){
    case 'reschedule':
-    rescheduleResult=null;
+    invalidateReschedule();
     rescheduleDraft={id:plan.id,values:v};
     rescheduleResult=previewReschedule(plan,v,state().plans);
     render();

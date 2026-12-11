@@ -31,15 +31,21 @@ function occupiedTimes(plan){
   return {start,end:start+Number(stop.duration||60)*60000,members,name:stop===plan?plan.name:stop.name};
  });
 }
-export function scheduleOverlaps(plan,plans){
+export function scheduleOverlaps(plan,plans,{includeStops=false}={}){
  const intervals=occupiedTimes(plan);
- return plans.filter(other=>other.id!==plan.id).flatMap(other=>occupiedTimes(other).flatMap(b=>
-  intervals.flatMap(a=>{
-   if(!(a.start<b.end&&b.start<a.end))return [];
-   const members=a.members.filter(id=>b.members.includes(id));
-   return members.length?[{stop:a.name,other,otherStop:b.name,members}]:[];
-  })
+ const compare=(a,b,other)=>{
+  if(!(a.start<b.end&&b.start<a.end))return [];
+  const members=a.members.filter(id=>b.members.includes(id));
+  return members.length?[{stop:a.name,other,otherStop:b.name,members}]:[];
+ };
+ const overlaps=plans.filter(other=>other.id!==plan.id).flatMap(other=>occupiedTimes(other).flatMap(b=>
+  intervals.flatMap(a=>compare(a,b,other))
  ));
+ // Compare each pair once so a guest double-booked within an itinerary is visible.
+ if(includeStops)intervals.forEach((a,index)=>{
+  for(let i=index+1;i<intervals.length;i++)overlaps.push(...compare(a,intervals[i],plan));
+ });
+ return overlaps;
 }
 export function conflicts(plan,plans){
  return [...new Set(scheduleOverlaps(plan,plans).map(overlap=>overlap.other))];
