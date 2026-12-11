@@ -1,3 +1,17 @@
+# 0.3.11
+
+- Preview reschedules with availability, overlap and pickup impacts, then share selected changes.
+- Record venue ingredient and cross-contact answers with dates and review flags.
+- Validate exports before restoring them and measure local saves with temporary benchmark data.
+
+# 0.3.10
+
+- Publish edits after the database save succeeds and offer a separate draft export if a tab loses a revision race.
+- Reject malformed SQLite relationships and validate backup fields without coercing imported objects.
+- Check overlaps by progressive dinner stop and attendee. Keep pickup and calendar export within supported date boundaries.
+- Normalize menu preference text, reuse ranking weights, and format pasted prices in one pass per line.
+- Cancel OCR on editor exit and fall back to downloads when Web Share rejects a capability check.
+
 # 0.3.9
 
 - Added guest-specific invitation and reply files with explicit host review.

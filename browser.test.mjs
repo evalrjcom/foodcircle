@@ -1,5 +1,6 @@
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 const engine=process.env.BROWSER==='webkit'?webkit:chromium;
 const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
 const browser=await engine.launch({headless:true});
@@ -8,9 +9,9 @@ try{
  if(process.env.FORCE_WORKER_FAILURE==='1')await page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('Simulated worker startup failure')}}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- await page.goto(base+'launch-039.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
+ await page.goto(base+'launch-041.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
  await page.getByRole('heading',{name:'Good food. Better company.'}).waitFor();
- await page.goto(base+'launch-039.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
+ await page.goto(base+'launch-041.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
  await page.getByRole('button',{name:'Load sample friends'}).click();
  await page.waitForFunction(()=>!document.querySelector('[data-action=demo]'));
  await page.reload();
@@ -43,6 +44,9 @@ try{
  await page.locator('[data-form=multi]').first().getByRole('button').click();
  await page.getByText('2028-02-29 19:30 · 1/3',{exact:false}).first().waitFor();
  await page.getByRole('button',{name:'Use 2028-02-29 19:30'}).click();
+ await page.getByRole('button',{name:'Preview changes'}).click();
+ await page.getByRole('button',{name:'Apply reschedule'}).click();
+ await page.getByRole('link',{name:'Back to gathering'}).click();
  await page.waitForFunction(()=>document.querySelector('main')?.textContent.includes('2028-02-29 19:30'));
  await page.goto(base+'#discover');
  await page.getByText('Great gathering',{exact:false}).waitFor();
@@ -94,7 +98,7 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('h2')].filter(h=>h.textContent==='Alex').length===2);
  // Two adapters share a database, and a stale tab cannot overwrite newer data with a restore.
  const revision=await page.evaluate(async()=>{
-  const {openMainStore}=await import('./db-client.mjs?v=039');
+  const {openMainStore}=await import('./db-client.mjs?v=041');
   const first=await openMainStore();
   const second=await openMainStore();
   const snapshot=await first.load();
@@ -106,6 +110,20 @@ try{
   }
  });
  assert.equal(revision,true);
+ // The stale editor must keep its last committed view and offer the attempted edit separately.
+ await page.getByRole('link',{name:'Edit',exact:true}).first().click();
+ await page.locator('[name=name]').fill('Unsaved profile edit');
+ await page.getByRole('button',{name:'Save passport'}).click();
+ await page.getByRole('alert').getByText(/Could not save/).waitFor();
+ assert.notEqual(await page.locator('[name=name]').inputValue(),'Unsaved profile edit');
+ await page.goto(base+'#settings');
+ const download=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Export unsaved edits'}).click();
+ const draft=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ assert.equal(draft.friends[0].name,'Unsaved profile edit');
+ await page.reload();
+ await page.goto(base+'#friends');
+ await page.getByRole('heading',{name:'Updated in another tab'}).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Mobile viewport smoke test passed.');
 }finally{await browser.close()}

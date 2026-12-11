@@ -1,5 +1,5 @@
-import {makePackage,inspectPackage} from './exchange.mjs?v=039';
-import {validDate,validTime} from './model.mjs?v=039';
+import {makePackage,inspectPackage} from './exchange.mjs?v=041';
+import {validDate,validTime} from './model.mjs?v=041';
 
 const scripts=new Map();
 function loadScript(path){
@@ -7,8 +7,10 @@ function loadScript(path){
   const pending=new Promise((resolve,reject)=>{
    const script=document.createElement('script');
    script.src=new URL(path,import.meta.url).href;
-   script.onload=resolve;
-   script.onerror=()=>{script.remove();reject(Error('Local feature assets could not be loaded'))};
+   const fail=()=>{clearTimeout(timer);script.remove();reject(Error('Local feature assets could not be loaded'))};
+   const timer=setTimeout(fail,15000);
+   script.onload=()=>{clearTimeout(timer);resolve()};
+   script.onerror=fail;
    document.head.append(script);
   }).catch(error=>{scripts.delete(path);throw error});
   scripts.set(path,pending);
@@ -25,8 +27,17 @@ export async function recognizeMenu(file,progress,signal){
  try{
   const image=new Image();
   await new Promise((resolve,reject)=>{
-   image.onload=resolve;
-   image.onerror=()=>reject(Error('Image could not be opened. Try a JPEG, PNG or screenshot'));
+   const finish=error=>{
+    signal?.removeEventListener('abort',cancel);
+    image.onload=null;
+    image.onerror=null;
+    error?reject(error):resolve();
+   };
+   const cancel=()=>{finish(Error('Image recognition cancelled'));image.removeAttribute('src')};
+   if(signal?.aborted){cancel();return}
+   signal?.addEventListener('abort',cancel,{once:true});
+   image.onload=()=>finish();
+   image.onerror=()=>finish(Error('Image could not be opened. Try a JPEG, PNG or screenshot'));
    image.src=url;
   });
   const scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
@@ -105,6 +116,7 @@ export async function drawPassportQR(canvas,link){
  const count=qr.getModuleCount();
  canvas.width=canvas.height=(count+8)*4;
  const ctx=canvas.getContext('2d');
+ if(!ctx)throw Error('QR image rendering is unavailable');
  ctx.fillStyle='white';
  ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.fillStyle='black';

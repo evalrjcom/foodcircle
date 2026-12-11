@@ -1,4 +1,4 @@
-# FoodCircle 0.3.9
+# FoodCircle 0.3.11
 
 FoodCircle helps a group share a gathering when people want different meals. It is a mobile-first, local-first PWA served by GitHub Pages. SQLite WASM stores relational snapshots in IndexedDB. A valid legacy localStorage snapshot migrates once and remains available for recovery. Backups contain private data.
 
@@ -10,7 +10,7 @@ FoodCircle helps a group share a gathering when people want different meals. It 
 - Add alternative slots in `YYYY-MM-DD HH:MM` format, collect availability and choose a slot to schedule. Legacy free-text poll labels remain usable. Set an explicit offset for a gathering in another time zone. An event without an offset uses floating local time for calendar export.
 - Confirm venue rules for pickup, delivery or outside dishes. Enter preparation and travel estimates to see a per-person timeline. Data includes JSON and SQLite backup tools, an integrity check and a read-only table viewer.
 
-Use `launch-039.html?db=main` for compatibility startup. Main-thread storage remains the default, including in Safari. `?db=worker` enables background processing with the same database. Open `recovery.html` to download saved bytes if SQLite startup fails. Keep backups before restoring data.
+Use `launch-041.html?db=main` for compatibility startup. Main-thread storage remains the default, including in Safari. `?db=worker` enables background processing with the same database. Open `recovery.html` to download saved bytes if SQLite startup fails. Keep backups before restoring data.
 
 ## Gathering toolkit
 
@@ -22,6 +22,14 @@ Use **Compare saved menus** to see recorded prices and preference matches. Share
 
 Under **Data → Merge a backup**, preview new records, duplicates and conflicts from JSON or SQLite. Conflicts keep the local record unless selected. Repeating a gathering keeps its venue and menu, shifts progressive stops to the new dates, and resets meal decisions, poll options, confirmed permissions and checklist progress.
 
+## Planning previews and diagnostics
+
+Use **Preview a reschedule** to review changes to availability, progressive stops, recorded overlaps and pickup deadlines. The preview moves entered arrivals and stops by the same local time interval. A different venue requires renewed outside-food confirmation. In **What changed card**, choose whether to include the changed time and venue, optionally select one recipient’s pickup deadline, and enter updated pickup instructions.
+
+In **Ingredient verification history**, record the dish, question, date, venue contact and answer. Entries are scoped to the venue and appear across repeat gatherings. FoodCircle flags answers at least 90 days old for review. Ask the venue to verify ingredients and cross-contact before ordering. Gathering share files exclude verification history and personal pickup updates.
+
+**Data → Check a backup** reopens a JSON or SQLite export and reports its record counts without importing it. **Data → Save speed benchmark** measures five saves after a warm-up using a temporary IndexedDB database and 100, 350 or 800 synthetic gatherings. Download the timing report to compare the same fixture across devices. For an older iPhone, keep Safari foregrounded and repeat each fixture on the same device and iOS version. Use the results to compare SQLite encoding time with IndexedDB commit time before changing persistence.
+
 ## Run locally
 
 Serve the repository with `python3 -m http.server 8000`. Runtime dependencies are vendored. After source module changes, run `node build-bundle.mjs` and verify the committed output with `node build-bundle.mjs --check`.
@@ -29,7 +37,7 @@ Serve the repository with `python3 -m http.server 8000`. Runtime dependencies ar
 Run the unit and SQLite suite:
 
 ```sh
-node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs local-tools.test.mjs toolkit.test.mjs
+node --test model.test.mjs storage.test.mjs sqlite.test.mjs features.test.mjs db-client.test.mjs menu-import.test.mjs exchange.test.mjs local-tools.test.mjs toolkit.test.mjs planning.test.mjs
 ```
 
 Install the test browsers and exercise the Pages staging path:
@@ -52,6 +60,8 @@ BROWSER=webkit node browser.test.mjs
 node boot.test.mjs
 node toolkit.browser.mjs
 BROWSER=webkit node toolkit.browser.mjs
+node planning.browser.mjs
+BROWSER=webkit node planning.browser.mjs
 ```
 
 ## Persistence adapters
