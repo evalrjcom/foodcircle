@@ -15,4 +15,4 @@ function buildBundle(src){
 }
 const source=Object.fromEntries(['model.mjs','engines.mjs','features.mjs','sqlite.mjs','db-client.mjs','store-adapter.mjs','menu-import.mjs','exchange.mjs','local-tools.mjs','toolkit.mjs','planning.mjs','toolkit-ui.mjs','app.js'].map(name=>[name,readFileSync(name,'utf8')]));
 const result=buildBundle(source);
-if(process.argv.includes('--check')){if(readFileSync('foodcircle-041.js','utf8')!==result)throw Error('Committed browser bundle is stale. Run node build-bundle.mjs.')}else writeFileSync('foodcircle-041.js',result);
+if(process.argv.includes('--check')){if(readFileSync('foodcircle-042.js','utf8')!==result)throw Error('Committed browser bundle is stale. Run node build-bundle.mjs.')}else writeFileSync('foodcircle-042.js',result);

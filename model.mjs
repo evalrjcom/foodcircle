@@ -65,4 +65,9 @@ export function calendar(p,now=new Date()){
 // Avoid invalid references and keep menu results explicitly unverified.
 export const uniqueLines=v=>[...new Set(String(v??'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
 export function pruneVotes(p){for(const k of Object.keys(p.multiAvailability||{})){if(!p.members.includes(k))delete p.multiAvailability[k];else p.multiAvailability[k]=p.multiAvailability[k].filter(v=>uniqueLines(p.slots).includes(v))}for(const [key,source] of [['votes','choices'],['availability','slots']])for(const k of Object.keys(p[key]))if(!p.members.includes(k)||!uniqueLines(p[source]).includes(p[key][k]))delete p[key][k];return p}
-export function upcoming(p,now=new Date()){if(p.offset){const stamp=Date.parse(p.date+'T'+p.time+':00'+p.offset);if(Number.isFinite(stamp))return stamp>=now.getTime()}const date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');const time=[String(now.getHours()).padStart(2,'0'),String(now.getMinutes()).padStart(2,'0')].join(':');return p.date+'T'+p.time>=date+'T'+time}
+export function upcoming(plan,now=new Date()){
+ if(!validDate(plan.date)||!validTime(plan.time))return false;
+ const start=Date.parse(plan.date+'T'+plan.time+':00'+(plan.offset||''));
+ // Compare timestamps at the same precision in both local and explicit-offset schedules.
+ return Number.isFinite(start)&&start>=now.getTime();
+}

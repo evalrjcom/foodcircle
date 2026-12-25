@@ -1,5 +1,5 @@
-import {uniqueLines,validDate,validTime} from './model.mjs?v=041';
-import {menuIdeas,fairness} from './engines.mjs?v=041';
+import {uniqueLines,validDate,validTime} from './model.mjs?v=042';
+import {menuIdeas,fairness} from './engines.mjs?v=042';
 const terms=v=>[...new Set(String(v??'').normalize('NFKC').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean))];
 export const cuisines=['Italian','Japanese','Mexican','Korean','Thai','Indian','Mediterranean','Vietnamese','Chinese','American','Ethiopian','French'];
 export function tasteDNA(f){return ['spicy','adventurous','healthy','sweet','savory'].map(k=>({label:k,value:Math.max(0,Math.min(5,Number(f[k]??3)||0))}))}

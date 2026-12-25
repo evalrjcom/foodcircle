@@ -9,9 +9,15 @@ try{
  if(process.env.FORCE_WORKER_FAILURE==='1')await page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('Simulated worker startup failure')}}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- await page.goto(base+'launch-041.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
+ await page.goto(base+'launch-042.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main'));
  await page.getByRole('heading',{name:'Good food. Better company.'}).waitFor();
- await page.goto(base+'launch-041.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
+ assert.equal(await page.getByRole('link',{name:'Home',exact:true}).getAttribute('aria-current'),'page');
+ await page.getByRole('link',{name:'Skip to content'}).focus();
+ await page.keyboard.press('Enter');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'app');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+
+ await page.goto(base+'launch-042.html'+(process.env.FORCE_WORKER_FAILURE==='1'||process.env.FORCE_WORKER==='1'?'?db=worker':'?db=main')+'#settings');
  await page.getByRole('button',{name:'Load sample friends'}).click();
  await page.waitForFunction(()=>!document.querySelector('[data-action=demo]'));
  await page.reload();
@@ -98,7 +104,7 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('h2')].filter(h=>h.textContent==='Alex').length===2);
  // Two adapters share a database, and a stale tab cannot overwrite newer data with a restore.
  const revision=await page.evaluate(async()=>{
-  const {openMainStore}=await import('./db-client.mjs?v=041');
+  const {openMainStore}=await import('./db-client.mjs?v=042');
   const first=await openMainStore();
   const second=await openMainStore();
   const snapshot=await first.load();

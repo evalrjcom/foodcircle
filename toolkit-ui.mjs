@@ -1,7 +1,7 @@
-import {allowedMode,newId,uniqueLines,validDate,validTime} from './model.mjs?v=041';
-import {inviteGuest,checkInvitation,makeReply,reviewReply,readShortlist,venueRecord,hostOrder,compareMenus,itineraryCalendar,shoppingItems,dayOfItems,reviewBackup,combineBackup} from './toolkit.mjs?v=041';
-import {previewReschedule,scheduleOf,currentChange,changeCard,makeIngredientCheck,ingredientHistory,inspectBackupFile} from './planning.mjs?v=041';
-import {inspectSQLiteBackup,runMainBenchmark} from './db-client.mjs?v=041';
+import {allowedMode,newId,uniqueLines,validDate,validTime} from './model.mjs?v=042';
+import {inviteGuest,checkInvitation,makeReply,reviewReply,readShortlist,venueRecord,hostOrder,compareMenus,itineraryCalendar,shoppingItems,dayOfItems,reviewBackup,combineBackup} from './toolkit.mjs?v=042';
+import {previewReschedule,scheduleOf,currentChange,changeCard,makeIngredientCheck,ingredientHistory,inspectBackupFile} from './planning.mjs?v=042';
+import {inspectSQLiteBackup,runMainBenchmark} from './db-client.mjs?v=042';
 
 export function createToolkit({state,esc,field,select,textArea,title,button,participation,save,render,download,shareFile,localDate}){
  let card=null,reply=null,backup=null,rescheduleDraft=null,rescheduleResult=null,benchmarkResult=null;

@@ -1,3 +1,9 @@
+# 0.3.12
+
+- Redesigned the dashboard, desktop navigation, mobile dock, and form styles.
+- Added a keyboard skip link and kept navigation context on detail pages.
+- Kept the dashboard image with the offline application assets.
+
 # 0.3.11
 
 - Preview reschedules with availability, overlap and pickup impacts, then share selected changes.

@@ -1,6 +1,6 @@
-import {allowedMode,calendar,uniqueLines,validBackup,validDate,validTime,newId} from './model.mjs?v=041';
-import {pickupPlan} from './exchange.mjs?v=041';
-import {menuIdeas,fairness} from './engines.mjs?v=041';
+import {allowedMode,calendar,uniqueLines,validBackup,validDate,validTime,newId} from './model.mjs?v=042';
+import {pickupPlan} from './exchange.mjs?v=042';
+import {menuIdeas,fairness} from './engines.mjs?v=042';
 
 const invitationFormat='foodcircle-invitation';
 const replyFormat='foodcircle-reply';

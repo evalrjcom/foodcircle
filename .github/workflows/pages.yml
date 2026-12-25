@@ -32,7 +32,7 @@ jobs:
           node --check toolkit.mjs
           node --check toolkit-ui.mjs
           node --check planning.mjs
-          node --check foodcircle-041.js
+          node --check foodcircle-042.js
           node build-bundle.mjs --check
           node --check boot.js
           node --check start.mjs

@@ -1,6 +1,6 @@
-import {newId,validBackup,validDate,validTime,uniqueLines} from './model.mjs?v=041';
-import {scheduleOverlaps,validOffset} from './features.mjs?v=041';
-import {dayOfItems} from './toolkit.mjs?v=041';
+import {newId,validBackup,validDate,validTime,uniqueLines} from './model.mjs?v=042';
+import {scheduleOverlaps,validOffset} from './features.mjs?v=042';
+import {dayOfItems} from './toolkit.mjs?v=042';
 
 const stamp=(date,time)=>Date.parse(date+'T'+time+':00Z');
 const day=86400000;
