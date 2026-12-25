@@ -15,6 +15,9 @@
 | Gathering toolkit | Implemented | Guests exchange reviewed reply cards. Hosts reuse venue details, rotate volunteer hosts, compare saved menus, share shortlists and coordinate the day of the gathering. |
 | Itineraries and potluck | Implemented | Manage dated stops with per-stop attendance, export calendar entries, repeat plans with a fresh RSVP, and track dishes and supplies. |
 | Photo review and backup merge | Implemented | Review photo and OCR text in the same editor, or preview a JSON/SQLite backup and apply individual conflict decisions. |
+| Planning impact and updates | Implemented | Preview schedule and venue changes, check attendee impact, and share only changed logistical details. |
+| Ingredient verification | Implemented | Preserve venue answers by dish, source and date, with a 90-day review flag. |
+| Local data diagnostics | Implemented | Reopen user-supplied backups and benchmark a disposable SQLite snapshot on the device. |
 | Hardware verification | Unverified | Exercise first launch, upgrade with existing data, offline return, camera photo import, QR scanning and native sharing on a physical iPhone. |
 
 GitHub Actions runs unit and SQLite tests, Chromium with and without the worker, the forced fallback, and WebKit against a staged Pages site. A passing WebKit run covers the browser engine. The physical-device checklist still applies.
